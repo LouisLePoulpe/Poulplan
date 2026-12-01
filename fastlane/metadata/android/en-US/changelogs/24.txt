@@ -1,0 +1,2 @@
+Travel: the display, "today", reminders and widgets follow the device's time zone, even without reopening the app.
+"Today" now changes at midnight while the app stays open.

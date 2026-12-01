@@ -1,0 +1,2 @@
+Voyages : l'affichage, « aujourd'hui », les rappels et les widgets suivent le fuseau horaire de l'appareil, même sans rouvrir l'application.
+« Aujourd'hui » change bien à minuit quand l'application reste ouverte.
