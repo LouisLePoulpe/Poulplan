@@ -21,7 +21,7 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /** Current month with today highlighted and a dot per busy day. */
-class MonthWidgetProvider : HomeWidgetProvider() {
+class MonthWidgetProvider : ClockAwareWidgetProvider() {
 
     override fun onUpdate(
         context: Context,

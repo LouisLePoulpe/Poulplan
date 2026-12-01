@@ -13,7 +13,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /** « À venir »: the next events; tapping one opens it in the app. */
-class UpcomingWidgetProvider : HomeWidgetProvider() {
+class UpcomingWidgetProvider : ClockAwareWidgetProvider() {
 
     private val rows = listOf(
         Triple(R.id.row_0, R.id.row_0_title, R.id.row_0_when),

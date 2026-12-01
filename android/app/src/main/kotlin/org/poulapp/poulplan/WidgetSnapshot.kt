@@ -14,6 +14,7 @@ import org.json.JSONObject
 data class WidgetEntry(
     val id: String,
     val title: String,
+    val start: Long,
     val end: Long,
     val allDay: Boolean,
     val localDay: LocalDate,
@@ -22,7 +23,36 @@ data class WidgetEntry(
     val color: Int,
     val location: String?,
     val openable: Boolean,
-)
+) {
+    /** Day and times of a timed event seen from [zone] (all-day dates are floating). */
+    fun inZone(zone: ZoneId): WidgetEntry {
+        if (allDay) return this
+        val startAt = Instant.ofEpochMilli(start).atZone(zone)
+        return copy(
+            localDay = startAt.toLocalDate(),
+            time = CLOCK.format(startAt),
+            endTime = CLOCK.format(Instant.ofEpochMilli(end).atZone(zone)),
+        )
+    }
+
+    /** Last day (inclusive) covered in [zone]; an event ending at midnight does not spill over. */
+    fun lastDayIn(zone: ZoneId): LocalDate =
+        if (allDay) {
+            Instant.ofEpochMilli(end).atZone(ZoneOffset.UTC).toLocalDate().minusDays(1).let {
+                if (it.isBefore(localDay)) localDay else it
+            }
+        } else {
+            Instant.ofEpochMilli(if (end > start) end - 1 else start).atZone(zone).toLocalDate()
+        }
+
+    companion object {
+        private val CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+        /** Order of a day's events: all-day first, then by start, then by title. */
+        val DAY_ORDER: Comparator<WidgetEntry> =
+            compareBy<WidgetEntry>({ !it.allDay }, { it.start }, { it.title })
+    }
+}
 
 /** Snapshot written by the app; the widgets re-read it on every update. */
 class WidgetSnapshot(
@@ -31,7 +61,48 @@ class WidgetSnapshot(
     val busyDays: Map<LocalDate, List<Int>>,
     /** All the events of each day of the coming week (« Journée » widget). */
     val agenda: Map<LocalDate, List<WidgetEntry>>,
+    /** IANA zone the app computed the days and times in (null: older app). */
+    val zone: String? = null,
 ) {
+    /**
+     * The snapshot seen from [zone]. Unchanged when the app built it in that
+     * zone; otherwise (the device changed time zone since the app last
+     * exported, e.g. after a flight) the times and days of timed events are
+     * recomputed so the widgets show local times right away.
+     */
+    fun inZone(zone: ZoneId): WidgetSnapshot {
+        if (this.zone == null || this.zone == zone.id) return this
+        val upcomingHere = upcoming.map { it.inZone(zone) }
+            .sortedWith(compareBy<WidgetEntry> { it.localDay }.then(WidgetEntry.DAY_ORDER))
+        val first = agenda.keys.minOrNull()?.minusDays(1)
+        val last = agenda.keys.maxOrNull()?.plusDays(1)
+        val days = mutableMapOf<LocalDate, MutableList<WidgetEntry>>()
+        for ((day, list) in agenda) {
+            for (e in list) if (e.allDay) days.getOrPut(day) { mutableListOf() }.add(e)
+        }
+        if (first != null && last != null) {
+            val timed = agenda.values.flatten().filter { !it.allDay }
+                .distinctBy { it.id to it.start }.map { it.inZone(zone) }
+            for (e in timed) {
+                var day = e.localDay
+                val lastDay = e.lastDayIn(zone)
+                while (!day.isAfter(lastDay)) {
+                    if (!day.isBefore(first) && !day.isAfter(last)) {
+                        days.getOrPut(day) { mutableListOf() }.add(e)
+                    }
+                    day = day.plusDays(1)
+                }
+            }
+        }
+        return WidgetSnapshot(
+            firstDayOfWeek,
+            upcomingHere,
+            busyDays,
+            days.mapValues { (_, list) -> list.sortedWith(WidgetEntry.DAY_ORDER) },
+            zone.id,
+        )
+    }
+
     /** Events not over yet at [now] (the snapshot may be a few hours old). */
     fun upcomingAt(now: Instant, zone: ZoneId): List<WidgetEntry> {
         val today = now.atZone(zone).toLocalDate()
@@ -51,7 +122,7 @@ class WidgetSnapshot(
         fun read(prefs: SharedPreferences): WidgetSnapshot? {
             val raw = prefs.getString(KEY, null) ?: return null
             return try {
-                parse(JSONObject(raw))
+                parse(JSONObject(raw)).inZone(ZoneId.systemDefault())
             } catch (e: Exception) {
                 null
             }
@@ -60,6 +131,7 @@ class WidgetSnapshot(
         private fun entry(o: JSONObject) = WidgetEntry(
             id = o.getString("id"),
             title = o.getString("title"),
+            start = o.optLong("start", o.getLong("end")),
             end = o.getLong("end"),
             allDay = o.getBoolean("allDay"),
             localDay = LocalDate.parse(o.getString("localDay")),
@@ -88,7 +160,8 @@ class WidgetSnapshot(
                 agenda[LocalDate.parse(key)] =
                     (0 until items.length()).map { entry(items.getJSONObject(it)) }
             }
-            return WidgetSnapshot(json.optInt("firstDayOfWeek", 1), entries, days, agenda)
+            val zone = json.optString("zone").takeIf { it.isNotEmpty() }
+            return WidgetSnapshot(json.optInt("firstDayOfWeek", 1), entries, days, agenda, zone)
         }
     }
 }

@@ -66,6 +66,7 @@ class WidgetSnapshot {
     required this.upcoming,
     required this.busyDays,
     this.agenda = const {},
+    this.zone,
   });
 
   final DateTime generatedAt;
@@ -79,8 +80,13 @@ class WidgetSnapshot {
   /// the « Journée » widget.
   final Map<Day, List<WidgetEntry>> agenda;
 
+  /// IANA zone the days and times were computed in. The Android widgets
+  /// recompute timed events when the device is in another zone (travel).
+  final String? zone;
+
   Map<String, dynamic> toJson() => {
     'version': 1,
+    'zone': ?zone,
     'generatedAt': generatedAt.millisecondsSinceEpoch,
     'firstDayOfWeek': firstDayOfWeek,
     'upcoming': [for (final e in upcoming) e.toJson()],
@@ -107,6 +113,7 @@ WidgetSnapshot buildWidgetSnapshot(
   required LocalTime toLocal,
   required int Function(CalendarEvent) colorOf,
   required int firstDayOfWeek,
+  String? zone,
   int limit = 20,
   int agendaDays = 8,
 }) {
@@ -180,5 +187,6 @@ WidgetSnapshot buildWidgetSnapshot(
     firstDayOfWeek: firstDayOfWeek,
     upcoming: upcoming.take(limit).toList(),
     busyDays: busy,
+    zone: zone,
   );
 }

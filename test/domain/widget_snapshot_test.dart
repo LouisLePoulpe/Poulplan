@@ -182,4 +182,26 @@ void main() {
     final agenda = json['agenda'] as Map;
     expect(((agenda['2026-11-04'] as List).single as Map)['endTime'], '10:00');
   });
+
+  test('the zone of the computed times is exported for the widgets', () {
+    final snapshot = buildWidgetSnapshot(
+      [event('e', DateTime.utc(2026, 11, 4, 9), const Duration(hours: 1))],
+      now: DateTime.utc(2026, 11, 3),
+      toLocal: utc,
+      colorOf: colorOf,
+      firstDayOfWeek: DateTime.monday,
+      zone: 'Europe/Paris',
+    );
+    expect(snapshot.toJson()['zone'], 'Europe/Paris');
+    expect(
+      buildWidgetSnapshot(
+        const [],
+        now: DateTime.utc(2026, 11, 3),
+        toLocal: utc,
+        colorOf: colorOf,
+        firstDayOfWeek: DateTime.monday,
+      ).toJson().containsKey('zone'),
+      isFalse,
+    );
+  });
 }

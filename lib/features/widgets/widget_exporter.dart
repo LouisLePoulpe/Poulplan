@@ -129,6 +129,7 @@ class WidgetExporter {
         toLocal: (utc) => tz.TZDateTime.from(utc, location),
         colorOf: (e) => _color(e, categories),
         firstDayOfWeek: _ref.read(settingsProvider).firstDayOfWeek,
+        zone: location.name,
       );
       final json = jsonEncode(snapshot.toJson());
       if (Platform.isAndroid) {

@@ -30,7 +30,7 @@ import kotlin.math.min
  * « Journée »: today as a scrolling time line (24 hours, events where they
  * are, a line for the current time) on Android 12+, a list on older versions.
  */
-class DayWidgetProvider : HomeWidgetProvider() {
+class DayWidgetProvider : ClockAwareWidgetProvider() {
 
     override fun onUpdate(
         context: Context,
