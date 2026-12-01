@@ -26,7 +26,7 @@ Poulapp est un écosystème d'applications libres, gratuites, respectueuses de l
 - Raccourcis clavier sous Linux.
 
 ## 4. Événements
-Titre, description, catégorie et couleur personnalisées, date et heure, fuseau horaire, lieu, lien de visioconférence, pièces jointes, statut libre/occupé.
+Titre, description, catégorie et couleur personnalisées, date et heure, fuseau horaire ou heure locale (même heure dans tous les fuseaux), lieu, lien de visioconférence, pièces jointes, statut libre/occupé.
 Événements sur toute la journée et sur plusieurs jours. Chevauchements autorisés mais signalés visuellement.
 
 ## 5. Récurrences et exceptions

@@ -1,0 +1,1 @@
+"Local time" option for an event: it keeps the same time in every time zone (9 am stays 9 am when travelling).

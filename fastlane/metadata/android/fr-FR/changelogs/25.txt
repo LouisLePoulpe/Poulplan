@@ -1,0 +1,1 @@
+Option « Heure locale » pour un événement : il garde la même heure dans tous les fuseaux (9 h reste 9 h en voyage).
