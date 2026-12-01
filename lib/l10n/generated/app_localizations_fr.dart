@@ -159,6 +159,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get fieldTimeZone => 'Fuseau horaire';
 
   @override
+  String get fieldLocalTime => 'Heure locale';
+
+  @override
+  String get fieldLocalTimeHelp => 'Même heure dans tous les fuseaux (voyage)';
+
+  @override
   String get searchTimeZone => 'Rechercher (ex. Paris, New York)';
 
   @override

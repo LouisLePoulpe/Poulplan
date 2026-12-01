@@ -43,7 +43,9 @@ Future<CalendarEvent> createFromDraft(WidgetRef ref, EventDraft draft) {
         allDay: draft.allDay,
         start: times.start,
         end: times.end,
-        timeZone: draft.timeZone,
+        timeZone: draft.floating && !draft.allDay
+            ? floatingTimeZone
+            : draft.timeZone,
         rrule: draft.rrule,
         holidayRule: draft.holidayRule,
         reminders: (draft.reminders.toSet().toList()..sort()),

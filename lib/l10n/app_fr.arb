@@ -53,6 +53,8 @@
   "fieldStart": "Début",
   "fieldEnd": "Fin",
   "fieldTimeZone": "Fuseau horaire",
+  "fieldLocalTime": "Heure locale",
+  "fieldLocalTimeHelp": "Même heure dans tous les fuseaux (voyage)",
   "searchTimeZone": "Rechercher (ex. Paris, New York)",
   "fieldCategory": "Catégorie",
   "noCategory": "Aucune",

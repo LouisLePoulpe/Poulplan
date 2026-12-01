@@ -370,6 +370,18 @@ abstract class AppLocalizations {
   /// **'Fuseau horaire'**
   String get fieldTimeZone;
 
+  /// No description provided for @fieldLocalTime.
+  ///
+  /// In fr, this message translates to:
+  /// **'Heure locale'**
+  String get fieldLocalTime;
+
+  /// No description provided for @fieldLocalTimeHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Même heure dans tous les fuseaux (voyage)'**
+  String get fieldLocalTimeHelp;
+
   /// No description provided for @searchTimeZone.
   ///
   /// In fr, this message translates to:

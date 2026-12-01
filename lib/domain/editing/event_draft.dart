@@ -10,7 +10,8 @@ enum DraftError { emptyTitle, endBeforeStart, unknownTimeZone }
 /// Mutable form state of the event editor.
 ///
 /// Dates and times are wall-clock values in [timeZone] (the event's own
-/// zone); all-day events use an inclusive [endDay].
+/// zone); all-day events use an inclusive [endDay]. An event in local time
+/// ([floating]) is edited in the device's zone, which [timeZone] then holds.
 class EventDraft {
   EventDraft({
     this.title = '',
@@ -28,6 +29,7 @@ class EventDraft {
     required this.endDay,
     required this.endMinute,
     required this.timeZone,
+    this.floating = false,
     this.rrule,
     this.holidayRule = HolidayRule.none,
     List<int>? reminders,
@@ -60,7 +62,12 @@ class EventDraft {
         timeZone: timeZone,
       );
 
-  factory EventDraft.fromEvent(CalendarEvent event) {
+  /// [displayZone]: the device's zone, in which an event in local time is
+  /// shown and edited.
+  factory EventDraft.fromEvent(
+    CalendarEvent event, {
+    String displayZone = 'UTC',
+  }) {
     final draft = EventDraft(
       title: event.title,
       description: event.description,
@@ -76,7 +83,8 @@ class EventDraft {
       startMinute: 9 * 60,
       endDay: Day.fromDateTime(event.start),
       endMinute: 10 * 60,
-      timeZone: event.timeZone,
+      timeZone: event.isFloating ? displayZone : event.timeZone,
+      floating: event.isFloating,
       rrule: event.rrule,
       holidayRule: event.holidayRule,
       reminders: [...event.reminders],
@@ -87,7 +95,7 @@ class EventDraft {
           ? endExclusive.addDays(-1)
           : draft.startDay;
     } else {
-      final zone = locationOrFallback(event.timeZone, tz.UTC);
+      final zone = locationOrFallback(draft.timeZone, tz.UTC);
       final start = tz.TZDateTime.from(event.start, zone);
       final end = tz.TZDateTime.from(event.end, zone);
       draft
@@ -118,6 +126,10 @@ class EventDraft {
   Day endDay;
   int endMinute;
   String timeZone;
+
+  /// In local time: keeps its wall-clock time in every zone (see
+  /// [floatingTimeZone]). Ignored for all-day events (always floating).
+  bool floating;
 
   /// Recurrence rule (RRULE text), null for a single event.
   String? rrule;
@@ -173,7 +185,7 @@ class EventDraft {
       allDay: allDay,
       start: times.start,
       end: times.end,
-      timeZone: timeZone,
+      timeZone: floating && !allDay ? floatingTimeZone : timeZone,
       rrule: () => rrule,
       holidayRule: holidayRule,
       reminders: (reminders.toSet().toList()..sort()),

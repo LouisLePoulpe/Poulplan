@@ -86,7 +86,10 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
       return;
     }
     _original = event;
-    final draft = EventDraft.fromEvent(event);
+    final draft = EventDraft.fromEvent(
+      event,
+      displayZone: ref.read(deviceTimeZoneProvider),
+    );
     if (master != null) {
       draft
         ..rrule = master.rrule
@@ -318,6 +321,22 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
                     ),
                   ),
                 if (!draft.allDay)
+                  SwitchListTile(
+                    key: const ValueKey('local-time'),
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(Icons.schedule),
+                    title: Text(l10n.fieldLocalTime),
+                    subtitle: Text(l10n.fieldLocalTimeHelp),
+                    value: draft.floating,
+                    // The times shown stay the same: they are read in the
+                    // device's zone from now on (or anchored to it).
+                    onChanged: (value) => setState(() {
+                      draft
+                        ..floating = value
+                        ..timeZone = ref.read(deviceTimeZoneProvider);
+                    }),
+                  ),
+                if (!draft.allDay && !draft.floating)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.public),

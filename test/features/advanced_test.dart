@@ -11,6 +11,7 @@ import 'package:poulplan/data/db/app_database.dart';
 import 'package:poulplan/data/providers.dart';
 import 'package:poulplan/data/repositories/attachment_repository.dart';
 import 'package:poulplan/data/repositories/event_repository.dart';
+import 'package:poulplan/domain/entities/calendar_event.dart';
 import 'package:poulplan/data/repositories/route_repository.dart';
 import 'package:poulplan/domain/geo/geo.dart';
 import 'package:poulplan/domain/geo/routing.dart';
@@ -135,6 +136,26 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('local time: the option replaces the time zone', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byTooltip('Nouvel événement'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Médicament');
+    await tester.tap(find.text("Plus d'options"));
+    await tester.pumpAndSettle();
+    expect(find.text('Fuseau horaire'), findsOneWidget);
+    await tester.ensureVisible(find.text('Heure locale'));
+    await tester.tap(find.text('Heure locale'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fuseau horaire'), findsNothing);
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    final row = await tester.runAsync(() => db.select(db.events).getSingle());
+    expect(row!.timeZone, floatingTimeZone);
+    expect(find.text('Médicament'), findsWidgets);
+    await unmount(tester);
+  });
+
   testWidgets('a series gets an end date from the editor', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.byTooltip('Nouvel événement'));
@@ -243,6 +264,11 @@ void main() {
     await tester.tap(find.text('Rendez-vous'));
     await tester.pumpAndSettle();
     expect(find.text('Position trouvée sur la carte'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('17 min · 2,5 km'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('17 min · 2,5 km'), findsOneWidget);
     expect(find.text('Départ : Maison'), findsOneWidget);
     expect(find.text('Recalculer'), findsOneWidget);
