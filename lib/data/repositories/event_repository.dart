@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../domain/calendar/day.dart';
 import '../../domain/calendar/event_timing.dart';
+import '../../domain/calendar/floating_time.dart';
 import '../../domain/entities/calendar_event.dart';
 import '../../domain/holidays/french_holidays.dart';
 import '../../domain/recurrence/expansion.dart';
@@ -20,12 +21,38 @@ import '../../domain/geo/geo.dart';
 enum SeriesScope { thisOccurrence, thisAndFollowing, all }
 
 class EventRepository {
-  EventRepository(this._db, {DateTime Function()? clock, this.recorder})
-    : _clock = clock ?? DateTime.now;
+  EventRepository(
+    this._db, {
+    DateTime Function()? clock,
+    this.recorder,
+    tz.Location Function()? display,
+  }) : _clock = clock ?? DateTime.now,
+       _display = display ?? (() => tz.local);
 
   final AppDatabase _db;
   final DateTime Function() _clock;
   final ChangeRecorder? recorder;
+
+  /// Display zone (the device's, kept in `tz.local`), in which events in
+  /// local time are shown: the repository stores their wall-clock times and
+  /// returns instants of this zone (see `floating_time.dart`).
+  final tz.Location Function() _display;
+
+  // The display zone is only read for events in local time.
+  CalendarEvent _shown(CalendarEvent stored, [tz.Location? display]) =>
+      stored.isFloating
+      ? floatingToDisplay(stored, display ?? _display())
+      : stored;
+
+  CalendarEvent _stored(CalendarEvent shown) =>
+      shown.isFloating ? floatingToStore(shown, _display()) : shown;
+
+  /// [originalStart] (shown) as stored for an occurrence of [master].
+  int _storedOriginal(CalendarEvent master, DateTime originalStart) =>
+      (master.isFloating
+              ? instantToWall(originalStart, _display())
+              : originalStart)
+          .millisecondsSinceEpoch;
 
   Future<void> _changed(Iterable<String> ids) async =>
       recorder?.record('event', ids);
@@ -54,7 +81,11 @@ class EventRepository {
   /// The window is widened by a day on each side because local days are
   /// offset from UTC by up to ±14 h; use [expandEvents] then
   /// `groupEventsByDay` to get what to display.
-  Stream<List<CalendarEvent>> watchRowsBetween(Day first, Day last) {
+  Stream<List<CalendarEvent>> watchRowsBetween(
+    Day first,
+    Day last, {
+    tz.Location? display,
+  }) {
     final from = first.addDays(-1).toUtcMidnight().millisecondsSinceEpoch;
     final to = last.addDays(2).toUtcMidnight().millisecondsSinceEpoch;
 
@@ -80,7 +111,9 @@ class EventRepository {
                 e.seriesId.isInQuery(masters)),
       )
       ..orderBy([(e) => OrderingTerm.asc(e.startUtc)]);
-    return query.watch().map((rows) => rows.map(rowToEvent).toList());
+    return query.watch().map(
+      (rows) => [for (final r in rows) _shown(rowToEvent(r), display)],
+    );
   }
 
   /// Events to display between [first] and [last] (recurrences expanded).
@@ -89,7 +122,7 @@ class EventRepository {
     Day last, {
     tz.Location? display,
     HolidayCalendar? holidays,
-  }) => watchRowsBetween(first, last).map(
+  }) => watchRowsBetween(first, last, display: display).map(
     (rows) => expandEvents(
       rows,
       from: first,
@@ -103,7 +136,7 @@ class EventRepository {
     final row = await (_db.select(
       _events,
     )..where((e) => e.id.equals(id) & e.deletedAt.isNull())).getSingleOrNull();
-    return row == null ? null : rowToEvent(row);
+    return row == null ? null : _shown(rowToEvent(row));
   }
 
   /// Resolves an id shown in the views: a stored event, or a generated
@@ -118,12 +151,12 @@ class EventRepository {
               (e) =>
                   e.seriesId.equals(master.id) &
                   e.originalStartUtc.equals(
-                    occurrence.originalStart.millisecondsSinceEpoch,
+                    _storedOriginal(master, occurrence.originalStart),
                   ) &
                   e.deletedAt.isNull(),
             ))
             .getSingleOrNull();
-    if (override != null) return rowToEvent(override);
+    if (override != null) return _shown(rowToEvent(override));
     return master.copyWith(
       id: id,
       start: occurrence.originalStart,
@@ -180,7 +213,7 @@ class EventRepository {
       createdAt: now,
       updatedAt: now,
     );
-    await _db.into(_events).insert(eventToCompanion(event));
+    await _db.into(_events).insert(eventToCompanion(_stored(event)));
     await _changed([event.id]);
     return event;
   }
@@ -188,11 +221,75 @@ class EventRepository {
   /// Saves a stored event (plain event, master or override).
   Future<void> update(CalendarEvent event) async {
     assert(!event.isOccurrence, 'Use saveOccurrence for generated ids');
-    final updated = event.copyWith(updatedAt: _nowUtc());
-    await (_db.update(
+    final before = await (_db.select(
       _events,
-    )..where((e) => e.id.equals(event.id))).write(eventToCompanion(updated));
+    )..where((e) => e.id.equals(event.id))).getSingleOrNull();
+    final updated = event.copyWith(updatedAt: _nowUtc());
+    await (_db.update(_events)..where((e) => e.id.equals(event.id))).write(
+      eventToCompanion(_stored(updated)),
+    );
     await _changed([event.id]);
+    if (before != null &&
+        event.seriesId == null &&
+        rowToEvent(before).isFloating != event.isFloating) {
+      await _followSeriesMode(rowToEvent(before), event);
+    }
+  }
+
+  /// The series [master] switched to or from local time ([previous]: the
+  /// master as stored before): its overrides follow, so that they still
+  /// match their occurrences in every zone. Works on stored values.
+  Future<void> _followSeriesMode(
+    CalendarEvent previous,
+    CalendarEvent master,
+  ) async {
+    final rows = await (_db.select(
+      _events,
+    )..where((e) => e.seriesId.equals(master.id))).get();
+    if (rows.isEmpty) return;
+    final now = _nowUtc();
+    final changed = <String>[];
+    for (final row in rows) {
+      final stored = rowToEvent(row);
+      if (stored.allDay || stored.isFloating == master.isFloating) continue;
+      final CalendarEvent switched;
+      final original = stored.originalStart;
+      if (master.isFloating) {
+        // Wall-clock times read in the zones they were entered in: the
+        // series' for the original start, the override's own for its times.
+        final seriesZone = locationOrFallback(previous.timeZone, tz.UTC);
+        final ownZone = locationOrFallback(stored.timeZone, seriesZone);
+        switched = stored.copyWith(
+          timeZone: floatingTimeZone,
+          start: instantToWall(stored.start, ownZone),
+          end: instantToWall(stored.end, ownZone),
+          originalStart: original == null
+              ? null
+              : () => instantToWall(original, seriesZone),
+          updatedAt: now,
+        );
+      } else {
+        // Anchored in the series' new zone.
+        final zone = locationOrFallback(master.timeZone, tz.UTC);
+        switched = stored.copyWith(
+          timeZone: master.timeZone,
+          start: wallToInstant(stored.start, zone),
+          end: wallToInstant(stored.end, zone),
+          originalStart: original == null
+              ? null
+              : () => wallToInstant(original, zone),
+          updatedAt: now,
+        );
+      }
+      await (_db.update(_events)..where((e) => e.id.equals(row.id))).write(
+        eventToCompanion(switched).copyWith(
+          createdAt: Value(row.createdAt),
+          deletedAt: Value(row.deletedAt),
+        ),
+      );
+      changed.add(row.id);
+    }
+    await _changed(changed);
   }
 
   /// Copy of [event] with a new id, same times (a single, non-recurring
@@ -328,6 +425,8 @@ class EventRepository {
     final rule = RecurrenceRule.parse(master.rrule!);
     final zone = master.allDay
         ? tz.UTC
+        : master.isFloating
+        ? _display()
         : locationOrFallback(master.timeZone, tz.UTC);
     final startDay = Day.fromDateTime(tz.TZDateTime.from(master.start, zone));
     final splitDay = Day.fromDateTime(tz.TZDateTime.from(originalStart, zone));
@@ -338,7 +437,7 @@ class EventRepository {
     Expression<bool> later($EventsTable e) =>
         e.seriesId.equals(master.id) &
         e.originalStartUtc.isBiggerOrEqualValue(
-          originalStart.millisecondsSinceEpoch,
+          _storedOriginal(master, originalStart),
         );
     final ids =
         await (_db.selectOnly(_events)
@@ -393,12 +492,20 @@ class EventRepository {
               (e) =>
                   e.seriesId.equals(master.id) &
                   e.originalStartUtc.equals(
-                    occurrence.originalStart!.millisecondsSinceEpoch,
+                    _storedOriginal(master, occurrence.originalStart!),
                   ),
             ))
             .getSingleOrNull();
+    // An occurrence follows its series: in local time exactly when the
+    // series is (its original start is stored the same way as the series').
+    final timeZone = master.isFloating
+        ? floatingTimeZone
+        : occurrence.timeZone == floatingTimeZone
+        ? _display().name
+        : occurrence.timeZone;
     if (existing != null) {
       final values = occurrence.copyWith(
+        timeZone: timeZone,
         id: existing.id,
         rrule: () => null,
         seriesId: () => master.id,
@@ -406,7 +513,7 @@ class EventRepository {
         updatedAt: _nowUtc(),
       );
       await (_db.update(_events)..where((e) => e.id.equals(existing.id))).write(
-        eventToCompanion(values).copyWith(
+        eventToCompanion(_stored(values)).copyWith(
           createdAt: Value(existing.createdAt),
           deletedAt: const Value(null),
         ),
@@ -427,7 +534,7 @@ class EventRepository {
       allDay: occurrence.allDay,
       start: occurrence.start,
       end: occurrence.end,
-      timeZone: occurrence.timeZone,
+      timeZone: timeZone,
       seriesId: master.id,
       originalStart: occurrence.originalStart,
       cancelled: cancelled,
@@ -469,7 +576,9 @@ class EventRepository {
       })
       ..orderBy([(e) => OrderingTerm.desc(e.startUtc)])
       ..limit(limit);
-    return select.get().then((rows) => rows.map(rowToEvent).toList());
+    return select.get().then(
+      (rows) => [for (final r in rows) _shown(rowToEvent(r))],
+    );
   }
 
   static String _escape(String token) =>

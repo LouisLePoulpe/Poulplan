@@ -84,10 +84,13 @@ List<String> _vevent(
   ];
 }
 
-/// `NAME;TZID=zone:local`, `NAME:…Z` (UTC) or `NAME;VALUE=DATE:…` (all day,
-/// following [owner]).
+/// `NAME;TZID=zone:local`, `NAME:…Z` (UTC), `NAME:local` (local time,
+/// « floating » in RFC 5545) or `NAME;VALUE=DATE:…` (all day, following
+/// [owner]).
 String _property(String name, DateTime instant, CalendarEvent owner) {
   if (owner.allDay) return '$name;VALUE=DATE:${_date(instant)}';
+  // Stored wall-clock time (see floating_time.dart): no zone at all.
+  if (owner.isFloating) return '$name:${_date(instant)}T${_time(instant)}';
   if (owner.timeZone == 'UTC') return '$name:${_utc(instant)}';
   final local = tz.TZDateTime.from(instant, tz.getLocation(owner.timeZone));
   return '$name;TZID=${owner.timeZone}:${_date(local)}T${_time(local)}';
@@ -101,6 +104,16 @@ String _rrule(CalendarEvent e) {
     m,
   ) {
     final y = int.parse(m[1]!), mo = int.parse(m[2]!), d = int.parse(m[3]!);
+    // A floating series ends with its local day: RFC 5545 then wants a
+    // floating UNTIL too.
+    if (e.isFloating) {
+      final last = DateTime.utc(
+        y,
+        mo,
+        d + 1,
+      ).subtract(const Duration(seconds: 1));
+      return 'UNTIL=${_date(last)}T${_time(last)}';
+    }
     final next = e.timeZone == 'UTC'
         ? DateTime.utc(y, mo, d + 1)
         : tz.TZDateTime(tz.getLocation(e.timeZone), y, mo, d + 1);

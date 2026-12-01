@@ -7,6 +7,12 @@ import '../geo/geo.dart';
 /// as such; the others are generated for display.
 enum EventKind { event, holiday, schoolHoliday, birthday }
 
+/// [CalendarEvent.timeZone] of a timed event in « local time » (floating):
+/// it keeps its wall-clock time in whatever zone the device is (09:00 stays
+/// 09:00 when travelling). Not an IANA zone, so older versions fall back to
+/// their own zone.
+const floatingTimeZone = 'floating';
+
 /// What a recurring series does with occurrences falling on public holidays.
 enum HolidayRule { none, skip, nextWorkingDay, previousWorkingDay }
 
@@ -17,7 +23,11 @@ enum HolidayRule { none, skip, nextWorkingDay, previousWorkingDay }
 ///   zone the event was entered in;
 /// - all-day events: [start]/[end] are UTC midnights encoding *floating* dates
 ///   (the event stays on the same dates whatever the device's zone), with
-///   [end] exclusive.
+///   [end] exclusive;
+/// - timed events in local time ([isFloating]): stored as wall-clock times
+///   encoded as UTC (like all-day dates), but handed to the rest of the app
+///   by the repository as instants of the display zone (see
+///   `floating_time.dart`).
 @immutable
 class CalendarEvent {
   const CalendarEvent({
@@ -91,6 +101,9 @@ class CalendarEvent {
   final DateTime updatedAt;
 
   Duration get duration => end.difference(start);
+
+  /// A timed event in local time: same wall-clock time in every zone.
+  bool get isFloating => !allDay && timeZone == floatingTimeZone;
 
   /// Part of a recurring series (master, expanded or overridden occurrence).
   bool get isRecurring => rrule != null || seriesId != null;

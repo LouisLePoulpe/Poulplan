@@ -59,7 +59,14 @@ List<CalendarEvent> expandEvents(
       result.add(master);
       continue;
     }
-    for (final occurrence in _occurrences(master, rule, from, to, holidays)) {
+    for (final occurrence in _occurrences(
+      master,
+      rule,
+      from,
+      to,
+      holidays,
+      display,
+    )) {
       final key = occurrenceId(master.id, occurrence.originalStart!);
       final override = overrides[key];
       if (override != null) {
@@ -92,9 +99,14 @@ Iterable<CalendarEvent> _occurrences(
   Day from,
   Day to,
   HolidayCalendar holidays,
+  tz.Location display,
 ) sync* {
+  // A series in local time repeats at the same wall-clock time of the
+  // display zone (its master is already shown in that zone).
   final zone = master.allDay
       ? tz.UTC
+      : master.isFloating
+      ? display
       : locationOrFallback(master.timeZone, tz.UTC);
   final localStart = tz.TZDateTime.from(master.start, zone);
   final startDay = Day.fromDateTime(localStart);
