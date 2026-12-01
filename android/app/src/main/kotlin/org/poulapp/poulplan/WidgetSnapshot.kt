@@ -3,6 +3,7 @@ package org.poulapp.poulplan
 import android.content.SharedPreferences
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -23,10 +24,21 @@ data class WidgetEntry(
     val color: Int,
     val location: String?,
     val openable: Boolean,
+    /** In local time: same wall-clock time in every zone. */
+    val floating: Boolean = false,
 ) {
-    /** Day and times of a timed event seen from [zone] (all-day dates are floating). */
+    /**
+     * Day and times of a timed event seen from [zone]. All-day dates and
+     * events in local time keep their day and times; the instants of the
+     * latter move to the same wall-clock time in [zone].
+     */
     fun inZone(zone: ZoneId): WidgetEntry {
         if (allDay) return this
+        if (floating) {
+            val clock = time?.let { runCatching { LocalTime.parse(it) }.getOrNull() } ?: return this
+            val newStart = localDay.atTime(clock).atZone(zone).toInstant().toEpochMilli()
+            return copy(start = newStart, end = newStart + (end - start))
+        }
         val startAt = Instant.ofEpochMilli(start).atZone(zone)
         return copy(
             localDay = startAt.toLocalDate(),
@@ -140,6 +152,7 @@ class WidgetSnapshot(
             color = o.getLong("color").toInt(),
             location = if (o.isNull("location")) null else o.getString("location"),
             openable = o.optBoolean("openable", true),
+            floating = o.optBoolean("floating", false),
         )
 
         private fun parse(json: JSONObject): WidgetSnapshot {

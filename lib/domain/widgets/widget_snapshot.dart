@@ -19,6 +19,7 @@ class WidgetEntry {
     required this.color,
     required this.location,
     required this.openable,
+    this.floating = false,
   });
 
   final String id;
@@ -41,6 +42,9 @@ class WidgetEntry {
   /// Whether tapping it opens the event editor (stored events only).
   final bool openable;
 
+  /// In local time: the widgets keep [time] when the device changes zone.
+  final bool floating;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'title': title,
@@ -53,6 +57,7 @@ class WidgetEntry {
     'color': color,
     'location': location,
     'openable': openable,
+    if (floating) 'floating': true,
   };
 }
 
@@ -134,6 +139,7 @@ WidgetSnapshot buildWidgetSnapshot(
     color: colorOf(e),
     location: e.location,
     openable: e.kind == EventKind.event,
+    floating: e.isFloating,
   );
 
   final upcoming = <WidgetEntry>[];

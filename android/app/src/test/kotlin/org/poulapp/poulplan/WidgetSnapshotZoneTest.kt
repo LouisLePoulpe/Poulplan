@@ -83,4 +83,22 @@ class WidgetSnapshotZoneTest {
         val back = snap.inZone(ZoneId.of("Asia/Tokyo")) // 06:00–10:00 on the 26th
         assertEquals(listOf("soiree"), back.agenda.getValue(LocalDate.of(2026, 11, 26)).map { it.id })
     }
+
+    @Test fun localTimeEventKeepsItsTime() {
+        // Médicament at 09:00 in local time, exported in Paris.
+        val pills = timed("medicament", "2026-11-25T08:00:00Z", "2026-11-25T08:15:00Z")
+            .copy(floating = true)
+        val snap = WidgetSnapshot(1, listOf(pills), emptyMap(), mapOf(
+            LocalDate.of(2026, 11, 25) to listOf(pills),
+        ), "Europe/Paris")
+        val here = snap.inZone(newYork)
+        val entry = here.upcoming.single()
+        assertEquals("09:00", entry.time)
+        assertEquals("09:15", entry.endTime)
+        assertEquals(LocalDate.of(2026, 11, 25), entry.localDay)
+        // 09:00 in New York = 14:00 UTC: « not over yet » follows local time.
+        assertEquals(Instant.parse("2026-11-25T14:00:00Z").toEpochMilli(), entry.start)
+        assertEquals(Instant.parse("2026-11-25T14:15:00Z").toEpochMilli(), entry.end)
+        assertEquals(listOf("medicament"), here.agenda.getValue(LocalDate.of(2026, 11, 25)).map { it.id })
+    }
 }
