@@ -47,27 +47,60 @@ final deviceTimeZoneProvider = Provider<String>(
   (ref) => ref.watch(deviceZoneProvider),
 );
 
+/// Bumped when the date changes in the display zone (midnight, or a new zone
+/// that is already on another day), so that « today » follows while the app
+/// stays open.
+class DateRollover extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state++;
+}
+
+final dateRolloverProvider = NotifierProvider<DateRollover, int>(
+  DateRollover.new,
+);
+
 /// Re-reads the device's zone when the app comes back to the foreground and
 /// every minute while it runs (desktop sessions and open apps get no event
 /// when the zone changes).
 class DeviceTimeZoneWatcher {
-  DeviceTimeZoneWatcher(this._ref);
+  DeviceTimeZoneWatcher(
+    this._ref, {
+    DateTime Function()? clock,
+    this.detect = detectDeviceTimeZone,
+  }) : _clock = clock ?? DateTime.now;
 
   final Ref _ref;
+  final DateTime Function() _clock;
+
+  /// Reads the device's zone (replaced in tests).
+  final Future<String?> Function() detect;
   AppLifecycleListener? _lifecycle;
   Timer? _timer;
 
   void start() {
+    final now = tz.TZDateTime.from(_clock(), tz.local);
+    _lastDate ??= (year: now.year, month: now.month, day: now.day);
     _lifecycle ??= AppLifecycleListener(onResume: check);
     _timer ??= Timer.periodic(const Duration(minutes: 1), (_) => check());
   }
 
+  /// Date (in the display zone) seen at the last check.
+  ({int year, int month, int day})? _lastDate;
+
   Future<void> check() async {
     try {
-      await _ref.read(deviceZoneProvider.notifier).refresh();
+      await _ref.read(deviceZoneProvider.notifier).refresh(detect: detect);
     } catch (error) {
       debugPrint('Time zone check failed: $error');
     }
+    final now = tz.TZDateTime.from(_clock(), tz.local);
+    final date = (year: now.year, month: now.month, day: now.day);
+    if (_lastDate != null && _lastDate != date) {
+      _ref.read(dateRolloverProvider.notifier).bump();
+    }
+    _lastDate = date;
   }
 
   void dispose() {

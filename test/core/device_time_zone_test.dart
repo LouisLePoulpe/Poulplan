@@ -95,10 +95,7 @@ void main() {
     test('a new zone updates the provider, the display and tz.local', () async {
       expect(await refresh('America/New_York'), isTrue);
       expect(container.read(deviceTimeZoneProvider), 'America/New_York');
-      expect(
-        container.read(displayLocationProvider).name,
-        'America/New_York',
-      );
+      expect(container.read(displayLocationProvider).name, 'America/New_York');
       expect(tz.local.name, 'America/New_York');
       // 12:00 UTC on 21 November is 07:00 in New York (EST) — it was 13:00
       // in Paris.
@@ -123,11 +120,53 @@ void main() {
       await refresh('Pacific/Kiritimati'); // UTC+14, the first to see a day
       final after = container.read(todayProvider);
       final expected = tz.TZDateTime.now(tz.getLocation('Pacific/Kiritimati'));
-      expect((after.year, after.month, after.day), (
-        expected.year,
-        expected.month,
-        expected.day,
-      ));
+      expect(
+        (after.year, after.month, after.day),
+        (expected.year, expected.month, expected.day),
+      );
+    });
+  });
+
+  group('today follows the date while the app stays open', () {
+    test('midnight and a zone already on the next day bump the date', () async {
+      // 23:58 in Paris on 30 November 2026 (22:58 UTC).
+      var clock = DateTime.utc(2026, 11, 30, 22, 58);
+      var zone = 'Europe/Paris';
+      final watcherProvider = Provider(
+        (ref) => DeviceTimeZoneWatcher(
+          ref,
+          clock: () => clock,
+          detect: () async => zone,
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          initialDeviceTimeZoneProvider.overrideWithValue('Europe/Paris'),
+        ],
+      );
+      addTearDown(container.dispose);
+      addTearDown(() => tz.setLocalLocation(tz.getLocation('Europe/Paris')));
+      tz.setLocalLocation(tz.getLocation('Europe/Paris'));
+      final watcher = container.read(watcherProvider);
+      final bumps = <int>[];
+      container.listen(dateRolloverProvider, (_, next) => bumps.add(next));
+
+      await watcher.check(); // first look: nothing to compare yet
+      clock = clock.add(const Duration(minutes: 1)); // 23:59
+      await watcher.check();
+      expect(bumps, isEmpty);
+      clock = clock.add(const Duration(minutes: 2)); // 00:01, 1 December
+      await watcher.check();
+      expect(bumps, [1]);
+      // Flight to Tokyo: 00:01 in Paris is 08:01 on 1 December in Tokyo →
+      // same date, no bump; then midnight in Tokyo.
+      zone = 'Asia/Tokyo';
+      await watcher.check();
+      expect(bumps, [1]);
+      clock = DateTime.utc(2026, 12, 1, 15, 1); // 00:01 on 2 December in Tokyo
+      await watcher.check();
+      expect(bumps, [1, 2]);
+      expect(container.read(deviceTimeZoneProvider), 'Asia/Tokyo');
     });
   });
 }
