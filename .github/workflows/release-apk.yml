@@ -45,8 +45,8 @@ jobs:
           signed="non (clé de débogage de la CI : ne se met pas à jour par-dessus l'app installée depuis le PC)"
           cloud="non (version sans cloud)"
           if [ -n "$KEYSTORE" ]; then
-            mkdir -p ~/.android
-            echo "$KEYSTORE" | base64 -d > ~/.android/debug.keystore
+            umask 077
+            echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/louis-debug.keystore"
             signed="oui (clé de débogage de Louis)"
             echo "LOUIS_KEY=1" >> "$GITHUB_ENV"
           fi
@@ -67,12 +67,18 @@ jobs:
           if [ -f .env ]; then args="--dart-define-from-file=.env"; fi
           flutter build apk --release $args
 
-      - name: Vérifier la signature (clé de Louis)
+      # Gradle ne lit pas forcément ~/.android sur la CI : on re-signe
+      # explicitement avec la clé de Louis, puis on vérifie l'empreinte.
+      - name: Signer avec la clé de Louis et vérifier
         if: env.LOUIS_KEY == '1'
         run: |
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          "$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk \
-            | grep -i 'SHA-256 digest: 80facaddac1351694b1e8ecff53d734eab1f9a1114d22c7bdeca9b1e6f06448e'
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          "$apksigner" sign --ks "$RUNNER_TEMP/louis-debug.keystore" \
+            --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android "$apk"
+          "$apksigner" verify --print-certs "$apk" | tee certs.txt
+          grep -qi 'SHA-256 digest: 80facaddac1351694b1e8ecff53d734eab1f9a1114d22c7bdeca9b1e6f06448e' certs.txt
+          rm -f "$RUNNER_TEMP/louis-debug.keystore"
 
       - name: Brouillon de release
         env:
