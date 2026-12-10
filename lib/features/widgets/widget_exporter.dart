@@ -65,7 +65,15 @@ class WidgetExporter {
     if (!supported) return;
     _watch();
     // Back in the app: refresh the widgets (« now » line, day change).
-    _lifecycle = AppLifecycleListener(onResume: _schedule);
+    // Leaving it: once more, when the home screen shows the widgets again —
+    // a launcher ignores the scroll of a widget it is not displaying.
+    _lifecycle = AppLifecycleListener(
+      onResume: _schedule,
+      onPause: () {
+        _debounce?.cancel();
+        _debounce = Timer(const Duration(milliseconds: 1500), _export);
+      },
+    );
   }
 
   void _watch() {
