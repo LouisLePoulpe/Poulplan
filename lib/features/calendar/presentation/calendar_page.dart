@@ -132,8 +132,6 @@ class CalendarPage extends ConsumerWidget {
               ? null
               : NavigationBar(
                   height: 64,
-                  labelBehavior:
-                      NavigationDestinationLabelBehavior.onlyShowSelected,
                   selectedIndex: view.index,
                   onDestinationSelected: (i) =>
                       views.select(CalendarViewType.values[i]),

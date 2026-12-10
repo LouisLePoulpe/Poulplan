@@ -1,0 +1,1 @@
+Widgets match the app: events placed as in the day view, text that fits; new look for events and the "now" line.

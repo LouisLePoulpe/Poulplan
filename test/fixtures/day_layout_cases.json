@@ -1,0 +1,203 @@
+[
+  {
+    "name": "night crossing midnight, from the day before and to the next",
+    "zone": "Europe/Paris",
+    "day": "2026-12-10",
+    "events": [
+      {
+        "id": "dodo-veille",
+        "start": 1796853600000,
+        "end": 1796886000000
+      },
+      {
+        "id": "dodo-soir",
+        "start": 1796940000000,
+        "end": 1796972400000
+      },
+      {
+        "id": "moto",
+        "start": 1796889600000,
+        "end": 1796900400000
+      }
+    ],
+    "expected": [
+      {
+        "id": "dodo-veille",
+        "start": 0,
+        "end": 480,
+        "column": 0,
+        "columns": 1
+      },
+      {
+        "id": "moto",
+        "start": 540,
+        "end": 720,
+        "column": 0,
+        "columns": 1
+      },
+      {
+        "id": "dodo-soir",
+        "start": 1380,
+        "end": 1440,
+        "column": 0,
+        "columns": 1
+      }
+    ]
+  },
+  {
+    "name": "touching events are not side by side",
+    "zone": "Europe/Paris",
+    "day": "2026-12-10",
+    "events": [
+      {
+        "id": "a",
+        "start": 1796909400000,
+        "end": 1796912100000
+      },
+      {
+        "id": "b",
+        "start": 1796912100000,
+        "end": 1796915700000
+      }
+    ],
+    "expected": [
+      {
+        "id": "a",
+        "start": 870,
+        "end": 915,
+        "column": 0,
+        "columns": 1
+      },
+      {
+        "id": "b",
+        "start": 915,
+        "end": 975,
+        "column": 0,
+        "columns": 1
+      }
+    ]
+  },
+  {
+    "name": "one overlap group, then a lone event at full width",
+    "zone": "Europe/Paris",
+    "day": "2026-12-10",
+    "events": [
+      {
+        "id": "candidature",
+        "start": 1796922000000,
+        "end": 1796925600000
+      },
+      {
+        "id": "audrey",
+        "start": 1796925000000,
+        "end": 1796926500000
+      },
+      {
+        "id": "diner",
+        "start": 1796925600000,
+        "end": 1796931000000
+      },
+      {
+        "id": "messages",
+        "start": 1796931000000,
+        "end": 1796932800000
+      },
+      {
+        "id": "mail",
+        "start": 1796932800000,
+        "end": 1796940000000
+      }
+    ],
+    "expected": [
+      {
+        "id": "candidature",
+        "start": 1080,
+        "end": 1140,
+        "column": 0,
+        "columns": 2
+      },
+      {
+        "id": "audrey",
+        "start": 1130,
+        "end": 1155,
+        "column": 1,
+        "columns": 2
+      },
+      {
+        "id": "diner",
+        "start": 1140,
+        "end": 1230,
+        "column": 0,
+        "columns": 2
+      },
+      {
+        "id": "messages",
+        "start": 1230,
+        "end": 1260,
+        "column": 0,
+        "columns": 1
+      },
+      {
+        "id": "mail",
+        "start": 1260,
+        "end": 1380,
+        "column": 0,
+        "columns": 1
+      }
+    ]
+  },
+  {
+    "name": "very short events get 15 minutes",
+    "zone": "Europe/Paris",
+    "day": "2026-12-10",
+    "events": [
+      {
+        "id": "court",
+        "start": 1796893200000,
+        "end": 1796893500000
+      },
+      {
+        "id": "fin",
+        "start": 1796943300000,
+        "end": 1796943600000
+      }
+    ],
+    "expected": [
+      {
+        "id": "court",
+        "start": 600,
+        "end": 615,
+        "column": 0,
+        "columns": 1
+      },
+      {
+        "id": "fin",
+        "start": 1425,
+        "end": 1440,
+        "column": 0,
+        "columns": 1
+      }
+    ]
+  },
+  {
+    "name": "daylight saving day, wall-clock minutes",
+    "zone": "Europe/Paris",
+    "day": "2026-03-29",
+    "events": [
+      {
+        "id": "dst",
+        "start": 1774744200000,
+        "end": 1774747800000
+      }
+    ],
+    "expected": [
+      {
+        "id": "dst",
+        "start": 90,
+        "end": 210,
+        "column": 0,
+        "columns": 1
+      }
+    ]
+  }
+]

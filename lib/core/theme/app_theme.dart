@@ -11,6 +11,22 @@ abstract final class BrandColors {
   static const night = Color(0xFF1E1A0E);
 }
 
+/// Look of an event, shared by the app and its widgets (Android:
+/// widget_day_hour.xml / DayWidgetProvider.kt, KDE: the « Journée »
+/// plasmoid): background tinted with the event colour, a bar of that colour
+/// on the left, text in the theme's colour.
+abstract final class EventStyle {
+  static const tintAlpha = 0.25;
+  static const barWidth = 3.0;
+  static const radius = 6.0;
+
+  /// The « now » line, with a dot at its start.
+  static const nowColor = Color(0xFFE53935);
+
+  static Color tint(Color color, Color surface) =>
+      Color.alphaBlend(color.withValues(alpha: tintAlpha), surface);
+}
+
 abstract final class AppTheme {
   static ThemeData light() {
     final scheme =
@@ -47,6 +63,19 @@ abstract final class AppTheme {
       backgroundColor: scheme.surface,
       foregroundColor: scheme.onSurface,
       centerTitle: false,
+    ),
+    // Every destination keeps its label: icons alone are ambiguous.
+    navigationBarTheme: const NavigationBarThemeData(
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: scheme.primaryContainer,
+      foregroundColor: scheme.onPrimaryContainer,
+    ),
+    cardTheme: const CardThemeData(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+      ),
     ),
   );
 }

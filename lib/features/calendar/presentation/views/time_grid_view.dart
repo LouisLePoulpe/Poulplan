@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/format/formatters.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../domain/calendar/day.dart';
 import '../../../../domain/calendar/day_layout.dart';
 import '../../../../domain/calendar/event_timing.dart';
@@ -34,7 +35,8 @@ class TimeGridView extends ConsumerStatefulWidget {
 }
 
 class _TimeGridViewState extends ConsumerState<TimeGridView> {
-  final _scroll = ScrollController(initialScrollOffset: 7 * _hourHeight);
+  // A little before 07:00, so that its label is not cut by the header.
+  final _scroll = ScrollController(initialScrollOffset: 7 * _hourHeight - 12);
   Timer? _clock;
   DateTime _now = DateTime.now().toUtc();
 
@@ -226,10 +228,18 @@ class _AllDayRow extends ConsumerWidget {
           width: _gutterWidth,
           child: Padding(
             padding: const EdgeInsets.only(top: 2, right: 6),
-            child: Text(
-              l10n.allDayShort,
-              textAlign: TextAlign.right,
-              style: Theme.of(context).textTheme.labelSmall,
+            // An icon rather than a cut word (« Jour. »), named for readers.
+            child: Align(
+              alignment: Alignment.topRight,
+              child: Tooltip(
+                message: l10n.allDay,
+                child: Icon(
+                  Icons.wb_sunny_outlined,
+                  size: 16,
+                  semanticLabel: l10n.allDay,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
           ),
         ),
@@ -419,15 +429,10 @@ class _DayColumn extends ConsumerWidget {
                   ),
                 if (nowMinute != null)
                   Positioned(
-                    top: nowMinute! / 60 * _hourHeight - 1,
+                    top: nowMinute! / 60 * _hourHeight - 4,
                     left: 0,
                     right: 0,
-                    child: IgnorePointer(
-                      child: Container(
-                        height: 2,
-                        color: theme.colorScheme.error,
-                      ),
-                    ),
+                    child: const IgnorePointer(child: _NowLine()),
                   ),
               ],
             );
@@ -436,6 +441,30 @@ class _DayColumn extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The « now » line: same look in the app and its widgets.
+class _NowLine extends StatelessWidget {
+  const _NowLine();
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 8,
+    child: Stack(
+      alignment: Alignment.centerLeft,
+      children: [
+        Container(height: 2, color: EventStyle.nowColor),
+        Container(
+          width: 8,
+          height: 8,
+          decoration: const BoxDecoration(
+            color: EventStyle.nowColor,
+            shape: BoxShape.circle,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _TimedEventTile extends ConsumerWidget {
@@ -458,17 +487,17 @@ class _TimedEventTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     final time = formatEventTimeOnDay(event, day, toLocal);
+    final narrow = size.width < 90;
 
     Widget body() => Container(
       margin: const EdgeInsets.fromLTRB(1, 1, 2, 1),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       decoration: BoxDecoration(
-        color: Color.alphaBlend(
-          color.withValues(alpha: 0.25),
-          theme.colorScheme.surface,
+        color: EventStyle.tint(color, theme.colorScheme.surface),
+        borderRadius: BorderRadius.circular(EventStyle.radius),
+        border: Border(
+          left: BorderSide(color: color, width: EventStyle.barWidth),
         ),
-        borderRadius: BorderRadius.circular(4),
-        border: Border(left: BorderSide(color: color, width: 3)),
       ),
       // Narrow or short tiles: the content is clipped instead of
       // overflowing.
@@ -496,7 +525,8 @@ class _TimedEventTile extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       event.title,
-                      maxLines: size.height > 40 ? 2 : 1,
+                      // Narrow tile: one line, never a word cut in two.
+                      maxLines: !narrow && size.height > 40 ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.labelMedium,
                     ),
@@ -505,7 +535,7 @@ class _TimedEventTile extends ConsumerWidget {
               ),
               if (size.height > 34 && time != null)
                 Text(
-                  time,
+                  narrow ? time.split(' – ').first : time,
                   maxLines: 1,
                   overflow: TextOverflow.clip,
                   style: theme.textTheme.labelSmall,

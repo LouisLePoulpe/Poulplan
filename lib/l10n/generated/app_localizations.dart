@@ -256,12 +256,6 @@ abstract class AppLocalizations {
   /// **'Afficher plus'**
   String get agendaShowMore;
 
-  /// No description provided for @allDayShort.
-  ///
-  /// In fr, this message translates to:
-  /// **'Jour.'**
-  String get allDayShort;
-
   /// No description provided for @newEvent.
   ///
   /// In fr, this message translates to:

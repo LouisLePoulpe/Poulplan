@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
@@ -19,6 +20,7 @@ import android.widget.RemoteViews.RemoteCollectionItems
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetProvider
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -172,7 +174,7 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
             views.setOnClickPendingIntent(viewId, launchIntent(context, target(entry)))
         }
 
-        val placed = layoutDay(entries.filter { !it.allDay })
+        val placed = layoutDay(entries.filter { !it.allDay }, now.atZone(zone).toLocalDate(), zone)
         val hourDp = context.resources.getDimension(R.dimen.widget_hour_height) /
             context.resources.displayMetrics.density
         val items = RemoteCollectionItems.Builder().setHasStableIds(true)
@@ -197,46 +199,25 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
     )
 
     /**
-     * Columns as in the calendar: overlapping events share the width of their
-     * group, an event alone takes the whole width.
+     * Same placement as the app's day view ([DayLayout], ported from the
+     * app): minutes from the real start and end (a night from the day before
+     * covers the morning), columns per overlap group.
      */
-    private fun layoutDay(timed: List<WidgetEntry>): List<Placed> {
-        val sorted = timed.map { e ->
-            val start = minutes(e.time) ?: 0
-            var end = minutes(e.endTime) ?: (24 * 60)
-            if (end <= start) end = 24 * 60
-            Triple(e, start, max(end, min(start + 15, 24 * 60)))
-        }.sortedWith(compareBy({ it.second }, { -it.third }))
-        val placed = mutableListOf<Placed>()
-        var group = mutableListOf<Placed>()
-        val columnEnds = mutableListOf<Int>()
-        var groupEnd = -1
-        fun closeGroup() {
-            val count = min(SLOTS, max(1, columnEnds.size))
-            group.forEach { it.columns = count }
-            group = mutableListOf()
-            columnEnds.clear()
-        }
-        for ((e, start, end) in sorted) {
-            if (start >= groupEnd) closeGroup()
-            var col = columnEnds.indexOfFirst { it <= start }
-            if (col == -1) {
-                col = columnEnds.size
-                columnEnds.add(end)
-            } else {
-                columnEnds[col] = end
+    private fun layoutDay(timed: List<WidgetEntry>, day: LocalDate, zone: ZoneId): List<Placed> {
+        val byId = timed.associateBy { it.id }
+        return DayLayout.layout(
+            timed.map { DayLayout.Timed(it.id, it.start, it.end) }, day, zone,
+        ).mapNotNull { slot ->
+            val entry = byId[slot.id] ?: return@mapNotNull null
+            val start = slot.start
+            val end = slot.end
+            Placed(entry, start, end, min(slot.column, SLOTS - 1), min(SLOTS, slot.columns)).apply {
+                // Title in the hour that shows the biggest part of the event.
+                titleHour = (start / 60..min(23, (end - 1) / 60)).maxByOrNull { h ->
+                    min(end, h * 60 + 60) - max(start, h * 60)
+                } ?: (start / 60)
             }
-            val item = Placed(e, start, end, min(col, SLOTS - 1), 1)
-            // Title in the hour that shows the biggest part of the event.
-            item.titleHour = (start / 60..min(23, (end - 1) / 60)).maxByOrNull { h ->
-                min(end, h * 60 + 60) - max(start, h * 60)
-            } ?: (start / 60)
-            group.add(item)
-            placed.add(item)
-            groupEnd = max(groupEnd, end)
         }
-        closeGroup()
-        return placed
     }
 
     private fun hourItem(
@@ -267,29 +248,42 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
             views.setViewLayoutHeight(lane, max(1f, bottom - top), TypedValue.COMPLEX_UNIT_DIP)
             slots.forEachIndexed { c, slot ->
                 when {
-                    c >= p.columns -> views.setViewVisibility(slot, View.GONE)
-                    c != p.column -> views.setViewVisibility(slot, View.INVISIBLE)
+                    c >= p.columns -> views.setViewVisibility(slot.box, View.GONE)
+                    c != p.column -> views.setViewVisibility(slot.box, View.INVISIBLE)
                     else -> {
-                        views.setViewVisibility(slot, View.VISIBLE)
+                        views.setViewVisibility(slot.box, View.VISIBLE)
+                        // Same look as the app (EventStyle): event colour at
+                        // 25 % behind the text, full colour in the bar;
+                        // finished events fainter.
                         val finished = p.entry.end <= now.toEpochMilli()
-                        val alpha = if (finished) 0x55 else 0xDD
-                        views.setInt(slot, "setBackgroundColor", (alpha shl 24) or (p.entry.color and 0xFFFFFF))
+                        val rgb = p.entry.color and 0xFFFFFF
+                        val tint = (if (finished) 0x1A else 0x40) shl 24 or rgb
+                        views.setColorStateList(
+                            slot.box, "setBackgroundTintList", ColorStateList.valueOf(tint),
+                        )
+                        views.setInt(
+                            slot.bar, "setBackgroundColor",
+                            (if (finished) 0x80 else 0xFF) shl 24 or rgb,
+                        )
                         if (finished) {
-                            // Faded box: the text follows the system theme (Android 12+).
                             views.setColorInt(
-                                slot, "setTextColor",
-                                context.themedColor(R.color.widget_event_finished_text, night = false),
-                                context.themedColor(R.color.widget_event_finished_text, night = true),
+                                slot.text, "setTextColor",
+                                context.themedColor(R.color.widget_text_dim, night = false),
+                                context.themedColor(R.color.widget_text_dim, night = true),
                             )
                         }
-                        val text = if (hour == p.titleHour) {
-                            val totalDp = (p.end - p.start) * dpPerMinute
-                            val time = if (totalDp >= 34f) "\n${p.entry.time}–${p.entry.endTime ?: ""}" else ""
-                            p.entry.title + time
-                        } else ""
-                        views.setTextViewText(slot, text)
+                        // Only what fits the box: title and times on two lines,
+                        // or « title · start » on one, never a cut line.
+                        val lines = ((bottom - top - 2f) / LINE_DP).toInt()
+                        val text = when {
+                            hour != p.titleHour || lines < 1 -> ""
+                            lines == 1 -> "${p.entry.title} · ${p.entry.time ?: ""}"
+                            else -> "${p.entry.title}\n${p.entry.time}–${p.entry.endTime ?: ""}"
+                        }
+                        views.setInt(slot.text, "setMaxLines", max(1, lines))
+                        views.setTextViewText(slot.text, text)
                         views.setOnClickFillInIntent(
-                            slot, Intent().setData(Uri.parse("poulplan://${target(p.entry)}")),
+                            slot.box, Intent().setData(Uri.parse("poulplan://${target(p.entry)}")),
                         )
                     }
                 }
@@ -327,8 +321,14 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
         return PendingIntent.getActivity(context, 1, intent, flags, options.toBundle())
     }
 
+    /** An event box: tinted container, colour bar, text. */
+    private data class Slot(val box: Int, val bar: Int, val text: Int)
+
     private companion object {
         const val SLOTS = 4
+
+        /** Height of a 12 sp line in the event boxes. */
+        const val LINE_DP = 15f
         /** Used when the launcher does not report the widget's height. */
         const val DEFAULT_HEIGHT_DP = 250f
         /** Padding (2 × 12 dp) + header row (36 dp + 6 dp). */
@@ -336,10 +336,30 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
         /** All-day chips row (22 dp + 4 dp). */
         const val ALL_DAY_ROW_DP = 26f
         val LANES = listOf(
-            R.id.tl_lane_0 to listOf(R.id.tl_lane_0_0, R.id.tl_lane_0_1, R.id.tl_lane_0_2, R.id.tl_lane_0_3),
-            R.id.tl_lane_1 to listOf(R.id.tl_lane_1_0, R.id.tl_lane_1_1, R.id.tl_lane_1_2, R.id.tl_lane_1_3),
-            R.id.tl_lane_2 to listOf(R.id.tl_lane_2_0, R.id.tl_lane_2_1, R.id.tl_lane_2_2, R.id.tl_lane_2_3),
-            R.id.tl_lane_3 to listOf(R.id.tl_lane_3_0, R.id.tl_lane_3_1, R.id.tl_lane_3_2, R.id.tl_lane_3_3),
+            R.id.tl_lane_0 to listOf(
+                Slot(R.id.tl_lane_0_0, R.id.tl_lane_0_0_bar, R.id.tl_lane_0_0_text),
+                Slot(R.id.tl_lane_0_1, R.id.tl_lane_0_1_bar, R.id.tl_lane_0_1_text),
+                Slot(R.id.tl_lane_0_2, R.id.tl_lane_0_2_bar, R.id.tl_lane_0_2_text),
+                Slot(R.id.tl_lane_0_3, R.id.tl_lane_0_3_bar, R.id.tl_lane_0_3_text),
+            ),
+            R.id.tl_lane_1 to listOf(
+                Slot(R.id.tl_lane_1_0, R.id.tl_lane_1_0_bar, R.id.tl_lane_1_0_text),
+                Slot(R.id.tl_lane_1_1, R.id.tl_lane_1_1_bar, R.id.tl_lane_1_1_text),
+                Slot(R.id.tl_lane_1_2, R.id.tl_lane_1_2_bar, R.id.tl_lane_1_2_text),
+                Slot(R.id.tl_lane_1_3, R.id.tl_lane_1_3_bar, R.id.tl_lane_1_3_text),
+            ),
+            R.id.tl_lane_2 to listOf(
+                Slot(R.id.tl_lane_2_0, R.id.tl_lane_2_0_bar, R.id.tl_lane_2_0_text),
+                Slot(R.id.tl_lane_2_1, R.id.tl_lane_2_1_bar, R.id.tl_lane_2_1_text),
+                Slot(R.id.tl_lane_2_2, R.id.tl_lane_2_2_bar, R.id.tl_lane_2_2_text),
+                Slot(R.id.tl_lane_2_3, R.id.tl_lane_2_3_bar, R.id.tl_lane_2_3_text),
+            ),
+            R.id.tl_lane_3 to listOf(
+                Slot(R.id.tl_lane_3_0, R.id.tl_lane_3_0_bar, R.id.tl_lane_3_0_text),
+                Slot(R.id.tl_lane_3_1, R.id.tl_lane_3_1_bar, R.id.tl_lane_3_1_text),
+                Slot(R.id.tl_lane_3_2, R.id.tl_lane_3_2_bar, R.id.tl_lane_3_2_text),
+                Slot(R.id.tl_lane_3_3, R.id.tl_lane_3_3_bar, R.id.tl_lane_3_3_text),
+            ),
         )
     }
 }

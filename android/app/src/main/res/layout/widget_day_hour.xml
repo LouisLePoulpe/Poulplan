@@ -2,7 +2,9 @@
 <!-- One hour of the « Journée » time line (list item, Android 12+). Each lane
      is one event slice: its slots split the width between the overlapping
      events, the code shows the slot of the event's column and sets the
-     lane's top margin and height (RemoteViews.setViewLayoutMargin/Height). -->
+     lane's top margin and height (RemoteViews.setViewLayoutMargin/Height).
+     A slot looks like the app's event tile: tinted box, colour bar on the
+     left, text in the theme's colour (EventStyle in lib/core/theme). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="@dimen/widget_hour_height">
@@ -25,50 +27,94 @@
         android:layout_marginStart="40dp"
         android:orientation="horizontal"
         android:visibility="gone">
-        <TextView
+        <LinearLayout
             android:id="@+id/tl_lane_0_0"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginEnd="2dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:paddingStart="4dp"
-            android:paddingEnd="2dp"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
-        <TextView
+            android:background="@drawable/widget_event_background"
+            android:orientation="horizontal">
+            <FrameLayout
+                android:id="@+id/tl_lane_0_0_bar"
+                android:layout_width="3dp"
+                android:layout_height="match_parent" />
+            <TextView
+                android:id="@+id/tl_lane_0_0_text"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:ellipsize="end"
+                android:paddingStart="4dp"
+                android:paddingEnd="2dp"
+                android:textColor="@color/widget_text"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/tl_lane_0_1"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginEnd="2dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:paddingStart="4dp"
-            android:paddingEnd="2dp"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
-        <TextView
+            android:background="@drawable/widget_event_background"
+            android:orientation="horizontal">
+            <FrameLayout
+                android:id="@+id/tl_lane_0_1_bar"
+                android:layout_width="3dp"
+                android:layout_height="match_parent" />
+            <TextView
+                android:id="@+id/tl_lane_0_1_text"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:ellipsize="end"
+                android:paddingStart="4dp"
+                android:paddingEnd="2dp"
+                android:textColor="@color/widget_text"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/tl_lane_0_2"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginEnd="2dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:paddingStart="4dp"
-            android:paddingEnd="2dp"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
-        <TextView
+            android:background="@drawable/widget_event_background"
+            android:orientation="horizontal">
+            <FrameLayout
+                android:id="@+id/tl_lane_0_2_bar"
+                android:layout_width="3dp"
+                android:layout_height="match_parent" />
+            <TextView
+                android:id="@+id/tl_lane_0_2_text"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:ellipsize="end"
+                android:paddingStart="4dp"
+                android:paddingEnd="2dp"
+                android:textColor="@color/widget_text"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/tl_lane_0_3"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginEnd="2dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:paddingStart="4dp"
-            android:paddingEnd="2dp"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
+            android:background="@drawable/widget_event_background"
+            android:orientation="horizontal">
+            <FrameLayout
+                android:id="@+id/tl_lane_0_3_bar"
+                android:layout_width="3dp"
+                android:layout_height="match_parent" />
+            <TextView
+                android:id="@+id/tl_lane_0_3_text"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:ellipsize="end"
+                android:paddingStart="4dp"
+                android:paddingEnd="2dp"
+                android:textColor="@color/widget_text"
+                android:textSize="12sp" />
+        </LinearLayout>
     </LinearLayout>
     <LinearLayout
         android:id="@+id/tl_lane_1"
@@ -77,50 +123,94 @@
         android:layout_marginStart="40dp"
         android:orientation="horizontal"
         android:visibility="gone">
-        <TextView
+        <LinearLayout
             android:id="@+id/tl_lane_1_0"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginEnd="2dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:paddingStart="4dp"
-            android:paddingEnd="2dp"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
-        <TextView
+            android:background="@drawable/widget_event_background"
+            android:orientation="horizontal">
+            <FrameLayout
+                android:id="@+id/tl_lane_1_0_bar"
+                android:layout_width="3dp"
+                android:layout_height="match_parent" />
+            <TextView
+                android:id="@+id/tl_lane_1_0_text"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:ellipsize="end"
+                android:paddingStart="4dp"
+                android:paddingEnd="2dp"
+                android:textColor="@color/widget_text"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/tl_lane_1_1"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginEnd="2dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:paddingStart="4dp"
-            android:paddingEnd="2dp"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
-        <TextView
+            android:background="@drawable/widget_event_background"
+            android:orientation="horizontal">
+            <FrameLayout
+                android:id="@+id/tl_lane_1_1_bar"
+                android:layout_width="3dp"
+                android:layout_height="match_parent" />
+            <TextView
+                android:id="@+id/tl_lane_1_1_text"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:ellipsize="end"
+                android:paddingStart="4dp"
+                android:paddingEnd="2dp"
+                android:textColor="@color/widget_text"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/tl_lane_1_2"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginEnd="2dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:paddingStart="4dp"
-            android:paddingEnd="2dp"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
-        <TextView
+            android:background="@drawable/widget_event_background"
+            android:orientation="horizontal">
+            <FrameLayout
+                android:id="@+id/tl_lane_1_2_bar"
+                android:layout_width="3dp"
+                android:layout_height="match_parent" />
+            <TextView
+                android:id="@+id/tl_lane_1_2_text"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:ellipsize="end"
+                android:paddingStart="4dp"
+                android:paddingEnd="2dp"
+                android:textColor="@color/widget_text"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/tl_lane_1_3"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginEnd="2dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:paddingStart="4dp"
-            android:paddingEnd="2dp"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
+            android:background="@drawable/widget_event_background"
+            android:orientation="horizontal">
+            <FrameLayout
+                android:id="@+id/tl_lane_1_3_bar"
+                android:layout_width="3dp"
+                android:layout_height="match_parent" />
+            <TextView
+                android:id="@+id/tl_lane_1_3_text"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:ellipsize="end"
+                android:paddingStart="4dp"
+                android:paddingEnd="2dp"
+                android:textColor="@color/widget_text"
+                android:textSize="12sp" />
+        </LinearLayout>
     </LinearLayout>
     <LinearLayout
         android:id="@+id/tl_lane_2"
@@ -129,50 +219,94 @@
         android:layout_marginStart="40dp"
         android:orientation="horizontal"
         android:visibility="gone">
-        <TextView
+        <LinearLayout
             android:id="@+id/tl_lane_2_0"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginEnd="2dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:paddingStart="4dp"
-            android:paddingEnd="2dp"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
-        <TextView
+            android:background="@drawable/widget_event_background"
+            android:orientation="horizontal">
+            <FrameLayout
+                android:id="@+id/tl_lane_2_0_bar"
+                android:layout_width="3dp"
+                android:layout_height="match_parent" />
+            <TextView
+                android:id="@+id/tl_lane_2_0_text"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:ellipsize="end"
+                android:paddingStart="4dp"
+                android:paddingEnd="2dp"
+                android:textColor="@color/widget_text"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/tl_lane_2_1"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginEnd="2dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:paddingStart="4dp"
-            android:paddingEnd="2dp"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
-        <TextView
+            android:background="@drawable/widget_event_background"
+            android:orientation="horizontal">
+            <FrameLayout
+                android:id="@+id/tl_lane_2_1_bar"
+                android:layout_width="3dp"
+                android:layout_height="match_parent" />
+            <TextView
+                android:id="@+id/tl_lane_2_1_text"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:ellipsize="end"
+                android:paddingStart="4dp"
+                android:paddingEnd="2dp"
+                android:textColor="@color/widget_text"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/tl_lane_2_2"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginEnd="2dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:paddingStart="4dp"
-            android:paddingEnd="2dp"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
-        <TextView
+            android:background="@drawable/widget_event_background"
+            android:orientation="horizontal">
+            <FrameLayout
+                android:id="@+id/tl_lane_2_2_bar"
+                android:layout_width="3dp"
+                android:layout_height="match_parent" />
+            <TextView
+                android:id="@+id/tl_lane_2_2_text"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:ellipsize="end"
+                android:paddingStart="4dp"
+                android:paddingEnd="2dp"
+                android:textColor="@color/widget_text"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/tl_lane_2_3"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginEnd="2dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:paddingStart="4dp"
-            android:paddingEnd="2dp"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
+            android:background="@drawable/widget_event_background"
+            android:orientation="horizontal">
+            <FrameLayout
+                android:id="@+id/tl_lane_2_3_bar"
+                android:layout_width="3dp"
+                android:layout_height="match_parent" />
+            <TextView
+                android:id="@+id/tl_lane_2_3_text"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:ellipsize="end"
+                android:paddingStart="4dp"
+                android:paddingEnd="2dp"
+                android:textColor="@color/widget_text"
+                android:textSize="12sp" />
+        </LinearLayout>
     </LinearLayout>
     <LinearLayout
         android:id="@+id/tl_lane_3"
@@ -181,50 +315,94 @@
         android:layout_marginStart="40dp"
         android:orientation="horizontal"
         android:visibility="gone">
-        <TextView
+        <LinearLayout
             android:id="@+id/tl_lane_3_0"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginEnd="2dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:paddingStart="4dp"
-            android:paddingEnd="2dp"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
-        <TextView
+            android:background="@drawable/widget_event_background"
+            android:orientation="horizontal">
+            <FrameLayout
+                android:id="@+id/tl_lane_3_0_bar"
+                android:layout_width="3dp"
+                android:layout_height="match_parent" />
+            <TextView
+                android:id="@+id/tl_lane_3_0_text"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:ellipsize="end"
+                android:paddingStart="4dp"
+                android:paddingEnd="2dp"
+                android:textColor="@color/widget_text"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/tl_lane_3_1"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginEnd="2dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:paddingStart="4dp"
-            android:paddingEnd="2dp"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
-        <TextView
+            android:background="@drawable/widget_event_background"
+            android:orientation="horizontal">
+            <FrameLayout
+                android:id="@+id/tl_lane_3_1_bar"
+                android:layout_width="3dp"
+                android:layout_height="match_parent" />
+            <TextView
+                android:id="@+id/tl_lane_3_1_text"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:ellipsize="end"
+                android:paddingStart="4dp"
+                android:paddingEnd="2dp"
+                android:textColor="@color/widget_text"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/tl_lane_3_2"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginEnd="2dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:paddingStart="4dp"
-            android:paddingEnd="2dp"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
-        <TextView
+            android:background="@drawable/widget_event_background"
+            android:orientation="horizontal">
+            <FrameLayout
+                android:id="@+id/tl_lane_3_2_bar"
+                android:layout_width="3dp"
+                android:layout_height="match_parent" />
+            <TextView
+                android:id="@+id/tl_lane_3_2_text"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:ellipsize="end"
+                android:paddingStart="4dp"
+                android:paddingEnd="2dp"
+                android:textColor="@color/widget_text"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/tl_lane_3_3"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginEnd="2dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:paddingStart="4dp"
-            android:paddingEnd="2dp"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
+            android:background="@drawable/widget_event_background"
+            android:orientation="horizontal">
+            <FrameLayout
+                android:id="@+id/tl_lane_3_3_bar"
+                android:layout_width="3dp"
+                android:layout_height="match_parent" />
+            <TextView
+                android:id="@+id/tl_lane_3_3_text"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:ellipsize="end"
+                android:paddingStart="4dp"
+                android:paddingEnd="2dp"
+                android:textColor="@color/widget_text"
+                android:textSize="12sp" />
+        </LinearLayout>
     </LinearLayout>
     <FrameLayout
         android:id="@+id/tl_now"

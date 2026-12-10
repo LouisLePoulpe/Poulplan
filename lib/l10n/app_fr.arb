@@ -34,7 +34,6 @@
   "agendaFrom": "À partir du {day}",
   "agendaEmpty": "Aucun événement jusqu'au {day}.",
   "agendaShowMore": "Afficher plus",
-  "allDayShort": "Jour.",
   "newEvent": "Nouvel événement",
   "editEvent": "Modifier l'événement",
   "eventNotFound": "Cet événement n'existe plus.",

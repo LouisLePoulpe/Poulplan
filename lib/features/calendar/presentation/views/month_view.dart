@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/format/formatters.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/calendar/day.dart';
 import '../../../../domain/calendar/day_layout.dart';
@@ -408,14 +409,18 @@ class _ChipBody extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4),
       alignment: Alignment.centerLeft,
       decoration: BoxDecoration(
-        color: event.allDay ? color : color.withValues(alpha: 0.18),
+        color: event.allDay
+            ? color
+            : EventStyle.tint(color, Theme.of(context).colorScheme.surface),
         borderRadius: BorderRadius.horizontal(
-          left: Radius.circular(continuesBefore ? 0 : 4),
-          right: Radius.circular(continuesAfter ? 0 : 4),
+          left: Radius.circular(continuesBefore ? 0 : EventStyle.radius),
+          right: Radius.circular(continuesAfter ? 0 : EventStyle.radius),
         ),
         border: event.allDay || continuesBefore
             ? null
-            : Border(left: BorderSide(color: color, width: 3)),
+            : Border(
+                left: BorderSide(color: color, width: EventStyle.barWidth),
+              ),
       ),
       child: Row(
         children: [

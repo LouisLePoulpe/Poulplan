@@ -98,9 +98,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get agendaShowMore => 'Afficher plus';
 
   @override
-  String get allDayShort => 'Jour.';
-
-  @override
   String get newEvent => 'Nouvel événement';
 
   @override

@@ -43,6 +43,12 @@ jobs:
         if: steps.has_project.outputs.present == 'true'
         run: flutter test
 
+      # Le widget KDE place les événements comme l'application (mêmes cas de
+      # référence que test/fixtures/day_layout_cases.json).
+      - name: Tests du widget KDE (mise en page)
+        if: steps.has_project.outputs.present == 'true'
+        run: node linux/plasmoid/layout_test.mjs
+
   build-linux:
     runs-on: ubuntu-latest
     needs: analyze-test
@@ -99,6 +105,8 @@ jobs:
           if [ -f pubspec.yaml ] && [ -d android ]; then
             flutter pub get
             flutter build apk --debug
+            # Widgets Android : mêmes cas de référence que l'application.
+            (cd android && ./gradlew :app:testDebugUnitTest)
           else
             echo "Projet Flutter absent : build ignoré"
           fi

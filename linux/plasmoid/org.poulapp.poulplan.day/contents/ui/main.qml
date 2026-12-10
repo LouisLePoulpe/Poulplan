@@ -6,6 +6,8 @@ import org.kde.plasma.extras as PlasmaExtras
 import org.kde.plasma.plasma5support as P5Support
 import org.kde.kirigami as Kirigami
 
+import "../code/layout.js" as DayLayout
+
 // « Journée »: every event of today (finished ones dimmed), from the
 // snapshot exported by Poulplan (widget.json, agenda of the coming week).
 PlasmoidItem {
@@ -60,7 +62,8 @@ PlasmoidItem {
         }
         todayKey = dayKey(new Date());
         const agenda = snapshot && snapshot.agenda ? snapshot.agenda : {};
-        entries = (agenda[todayKey] || []).slice(0, Plasmoid.configuration.maxEvents);
+        // The whole day: the time line scrolls.
+        entries = agenda[todayKey] || [];
     }
 
     function finished(entry) {
@@ -106,20 +109,9 @@ PlasmoidItem {
     }
 
     // Timed events with their column when they overlap.
+    // Same placement as the app's day view (code/layout.js).
     function layoutTimed(list) {
-        const items = list.filter(e => !e.allDay).map(e => {
-            const start = minutes(e.time);
-            let end = minutes(e.endTime);
-            if (end <= start) end = 24 * 60;
-            return { entry: e, start: start, end: end, column: 0 };
-        }).sort((a, b) => a.start - b.start || b.end - a.end);
-        const ends = [];
-        for (const item of items) {
-            let col = ends.findIndex(end => end <= item.start);
-            if (col === -1) { col = ends.length; ends.push(item.end); } else { ends[col] = item.end; }
-            item.column = col;
-        }
-        return { items: items, columns: Math.max(1, ends.length) };
+        return { items: DayLayout.layoutDay(list.filter(e => !e.allDay), todayKey) };
     }
 
     Timer {
@@ -290,32 +282,51 @@ PlasmoidItem {
 
                 Repeater {
                     model: full.timed.items
+                    // Same look as the app (EventStyle): event colour at 25 %
+                    // behind the text, full colour in the bar on the left.
                     delegate: Rectangle {
+                        id: tile
                         required property var modelData
-                        readonly property real columnWidth: (flick.width - full.gutter) / full.timed.columns
+                        readonly property real columnWidth: (flick.width - full.gutter) / modelData.columns
+                        readonly property color eventColor: "#" + (modelData.entry.color >>> 0).toString(16).padStart(8, "0").slice(2)
+                        readonly property bool done: root.finished(modelData.entry)
+                        // Lines of text that fit, never a cut one.
+                        readonly property int lines: Math.floor((height - 4) / (Kirigami.Units.gridUnit * 0.95))
                         x: full.gutter + modelData.column * columnWidth
-                        y: modelData.start / 60 * full.hourHeight
+                        y: modelData.start / 60 * full.hourHeight + 1
                         width: columnWidth - 2
-                        height: Math.max(Kirigami.Units.gridUnit, (modelData.end - modelData.start) / 60 * full.hourHeight - 1)
-                        radius: 4
-                        color: "#" + (modelData.entry.color >>> 0).toString(16).padStart(8, "0").slice(2)
-                        opacity: root.finished(modelData.entry) ? 0.45 : 0.9
+                        height: Math.max(Kirigami.Units.gridUnit * 0.8, (modelData.end - modelData.start) / 60 * full.hourHeight - 2)
+                        radius: 6
+                        clip: true
+                        color: Qt.rgba(eventColor.r, eventColor.g, eventColor.b, done ? 0.12 : 0.25)
+                        Rectangle {
+                            width: 3
+                            height: parent.height
+                            radius: 1.5
+                            color: tile.eventColor
+                            opacity: tile.done ? 0.5 : 1
+                        }
                         ColumnLayout {
                             anchors.fill: parent
-                            anchors.margins: 3
+                            anchors.leftMargin: 7
+                            anchors.rightMargin: 3
+                            anchors.topMargin: 1
                             spacing: 0
+                            opacity: tile.done ? 0.6 : 1
                             PlasmaComponents.Label {
-                                text: modelData.entry.title
-                                color: "white"
+                                visible: tile.lines >= 1
+                                text: tile.lines === 1
+                                    ? tile.modelData.entry.title + " · " + tile.modelData.entry.time
+                                    : tile.modelData.entry.title
                                 elide: Text.ElideRight
+                                font.weight: Font.DemiBold
                                 Layout.fillWidth: true
                             }
                             PlasmaComponents.Label {
-                                visible: parent.height > Kirigami.Units.gridUnit * 2
-                                text: modelData.entry.time + " – " + (modelData.entry.endTime || "")
-                                    + (modelData.entry.location ? " · " + modelData.entry.location : "")
-                                color: "white"
-                                opacity: 0.85
+                                visible: tile.lines >= 2
+                                text: tile.modelData.entry.time + " – " + (tile.modelData.entry.endTime || "")
+                                    + (tile.modelData.entry.location ? " · " + tile.modelData.entry.location : "")
+                                opacity: 0.75
                                 elide: Text.ElideRight
                                 font.pointSize: Kirigami.Theme.smallFont.pointSize
                                 Layout.fillWidth: true
@@ -324,7 +335,8 @@ PlasmoidItem {
                         }
                         MouseArea {
                             anchors.fill: parent
-                            onClicked: root.open(modelData.entry)
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.open(tile.modelData.entry)
                         }
                     }
                 }

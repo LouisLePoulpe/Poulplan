@@ -1,0 +1,1 @@
+Widgets alignés sur l'app : événements placés comme dans la vue Jour (nuits à cheval sur minuit, colonnes), textes qui tiennent dans les cases ; nouveau style des événements et de la ligne « maintenant ».
