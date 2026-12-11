@@ -1,0 +1,1 @@
+Les événements courts (15–20 min) affichent de nouveau leur titre dans le widget Journée.

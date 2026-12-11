@@ -272,15 +272,20 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
                                 context.themedColor(R.color.widget_text_dim, night = true),
                             )
                         }
-                        // Only what fits the box: title and times on two lines,
-                        // or « title · start » on one, never a cut line.
-                        val lines = ((bottom - top - 2f) / LINE_DP).toInt()
+                        // Title and times on two lines when they fit, else
+                        // « title · start » on one line, smaller in a short box
+                        // (a 20 min event is not as tall as a 12 sp line).
+                        val height = bottom - top
+                        val lines = max(1, ((height - 2f) / LINE_DP).toInt())
                         val text = when {
-                            hour != p.titleHour || lines < 1 -> ""
+                            hour != p.titleHour -> ""
                             lines == 1 -> "${p.entry.title} · ${p.entry.time ?: ""}"
                             else -> "${p.entry.title}\n${p.entry.time}–${p.entry.endTime ?: ""}"
                         }
-                        views.setInt(slot.text, "setMaxLines", max(1, lines))
+                        views.setTextViewTextSize(
+                            slot.text, TypedValue.COMPLEX_UNIT_SP, if (height < LINE_DP + 2f) 10f else 12f,
+                        )
+                        views.setInt(slot.text, "setMaxLines", lines)
                         views.setTextViewText(slot.text, text)
                         views.setOnClickFillInIntent(
                             slot.box, Intent().setData(Uri.parse("poulplan://${target(p.entry)}")),

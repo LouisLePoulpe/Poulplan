@@ -1,0 +1,1 @@
+Short events (15–20 min) show their title again in the Day widget.

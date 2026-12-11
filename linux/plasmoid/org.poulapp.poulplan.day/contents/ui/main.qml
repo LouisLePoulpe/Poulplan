@@ -291,7 +291,10 @@ PlasmoidItem {
                         readonly property color eventColor: "#" + (modelData.entry.color >>> 0).toString(16).padStart(8, "0").slice(2)
                         readonly property bool done: root.finished(modelData.entry)
                         // Lines of text that fit, never a cut one.
-                        readonly property int lines: Math.floor((height - 4) / (Kirigami.Units.gridUnit * 0.95))
+                        // At least one line (« title · start », smaller in a short
+                        // box: a 20 min event is not as tall as a line).
+                        readonly property int lines: Math.max(1, Math.floor((height - 4) / (Kirigami.Units.gridUnit * 0.95)))
+                        readonly property bool tiny: height < Kirigami.Units.gridUnit * 1.1
                         x: full.gutter + modelData.column * columnWidth
                         y: modelData.start / 60 * full.hourHeight + 1
                         width: columnWidth - 2
@@ -310,16 +313,16 @@ PlasmoidItem {
                             anchors.fill: parent
                             anchors.leftMargin: 7
                             anchors.rightMargin: 3
-                            anchors.topMargin: 1
+                            anchors.topMargin: tile.tiny ? 0 : 1
                             spacing: 0
                             opacity: tile.done ? 0.6 : 1
                             PlasmaComponents.Label {
-                                visible: tile.lines >= 1
                                 text: tile.lines === 1
                                     ? tile.modelData.entry.title + " · " + tile.modelData.entry.time
                                     : tile.modelData.entry.title
                                 elide: Text.ElideRight
                                 font.weight: Font.DemiBold
+                                font.pointSize: tile.tiny ? Kirigami.Theme.smallFont.pointSize : Kirigami.Theme.defaultFont.pointSize
                                 Layout.fillWidth: true
                             }
                             PlasmaComponents.Label {

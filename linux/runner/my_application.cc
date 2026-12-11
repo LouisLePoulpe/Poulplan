@@ -21,6 +21,8 @@ struct _MyApplication {
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
+static void bring_to_front(MyApplication* self);
+
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
   if (!self->start_hidden) {
@@ -51,7 +53,7 @@ static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
   } else if (g_strcmp0(method, "show") == 0) {
     self->start_hidden = FALSE;
-    gtk_window_present(self->window);
+    bring_to_front(self);
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
   } else if (g_strcmp0(method, "takePendingAction") == 0) {
     g_autoptr(FlValue) action = fl_value_new_string(
@@ -69,6 +71,19 @@ static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
   fl_method_call_respond(call, response, nullptr);
 }
 
+// Shows the window in front. Under Wayland, KWin does not raise a window that
+// is already mapped without an activation token (the KDE widgets' D-Bus
+// actions have none): a window open but behind the others is mapped again,
+// which brings it to the front.
+static void bring_to_front(MyApplication* self) {
+  if (self->window == nullptr) return;
+  if (gtk_widget_get_visible(GTK_WIDGET(self->window)) &&
+      !gtk_window_is_active(self->window)) {
+    gtk_widget_hide(GTK_WIDGET(self->window));
+  }
+  gtk_window_present(self->window);
+}
+
 // "widget-action" action (« event/<id> » or « new »): activated locally or,
 // from a second launch, over D-Bus on the running instance.
 static void widget_action_cb(GSimpleAction* action, GVariant* parameter,
@@ -76,7 +91,7 @@ static void widget_action_cb(GSimpleAction* action, GVariant* parameter,
   MyApplication* self = MY_APPLICATION(user_data);
   const gchar* value = g_variant_get_string(parameter, nullptr);
   self->start_hidden = FALSE;
-  if (self->window != nullptr) gtk_window_present(self->window);
+  bring_to_front(self);
   if (self->window_channel != nullptr) {
     g_autoptr(FlValue) args = fl_value_new_string(value);
     fl_method_channel_invoke_method(self->window_channel, "widgetAction", args,
@@ -94,7 +109,7 @@ static void my_application_activate(GApplication* application) {
   // Single instance: launching Poulplan again shows the running one.
   if (self->window != nullptr) {
     self->start_hidden = FALSE;
-    gtk_window_present(self->window);
+    bring_to_front(self);
     return;
   }
 
