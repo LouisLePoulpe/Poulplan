@@ -1,0 +1,50 @@
+name: Régénérer le code
+
+# Lancé à la main sur une branche (Actions → « Régénérer le code » → Run
+# workflow) quand on n'a pas Flutter sous la main : textes (gen-l10n), code
+# Drift (build_runner), migrations (schéma JSON, étapes, schémas de test),
+# formatage des fichiers non générés. Le résultat est commité sur la branche.
+# Les commits faits avec le jeton du workflow ne relancent pas la CI : la
+# lancer ensuite à la main (workflow « CI »).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.7
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: dart run drift_dev make-migrations
+
+      - name: Formatage (hors fichiers générés)
+        run: |
+          git ls-files 'lib/*.dart' 'test/*.dart' \
+            | grep -v -e '\.g\.dart$' -e '/generated/' -e '\.steps\.dart$' \
+            | xargs dart format
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then
+            echo "Rien à régénérer"
+          else
+            git commit -m "chore: code généré (l10n, Drift, migrations) et formatage"
+            git push
+          fi
