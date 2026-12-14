@@ -188,7 +188,15 @@ void main() {
       find.widgetWithText(TextField, 'Dentiste'),
       'Orthodontiste',
     );
-    await tester.enterText(find.widgetWithText(TextField, 'Lieu'), 'Lyon');
+    // Lower in the form (below the « Détails / Historique » tabs).
+    final location = find.widgetWithText(TextField, 'Lieu');
+    await tester.dragUntilVisible(
+      location,
+      find.byType(ListView).last,
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(location, 'Lyon');
     await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
     expect(find.text('Orthodontiste'), findsOneWidget);
