@@ -349,7 +349,7 @@ abstract class AppLocalizations {
   /// No description provided for @followUpCreated.
   ///
   /// In fr, this message translates to:
-  /// **'« {title} » créé : fais-le glisser pour changer l'heure'**
+  /// **'« {title} » créé : fais-le glisser pour changer l\'heure'**
   String followUpCreated(String title);
 
   /// No description provided for @tabDetails.

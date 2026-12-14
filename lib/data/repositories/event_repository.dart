@@ -352,9 +352,10 @@ class EventRepository {
   /// Every stored event of the chain [root] (see `threadRootOf`): the root
   /// itself and its follow-ups, oldest first. A root that is a recurring
   /// series appears as its master.
-  Stream<List<CalendarEvent>> watchChain(String root) => _chainRows(
-    root,
-  ).watch().map((rows) => [for (final r in rows) _shown(rowToEvent(r))]);
+  Stream<List<CalendarEvent>> watchChain(String root) =>
+      _chainRows(root)
+          .watch()
+          .map((rows) => [for (final r in rows) _shown(rowToEvent(r))]);
 
   SimpleSelectStatement<$EventsTable, EventRow> _chainRows(String root) =>
       _db.select(_events)

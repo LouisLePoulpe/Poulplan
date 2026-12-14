@@ -113,10 +113,7 @@ class _LinkedTile extends ConsumerWidget {
       leading: Icon(past ? Icons.check_circle_outline : Icons.event),
       title: Text(event.title),
       subtitle: Text(
-        [
-          '${formatDayLong(context, day)} · $time',
-          ?event.location,
-        ].join('\n'),
+        ['${formatDayLong(context, day)} · $time', ?event.location].join('\n'),
       ),
       isThreeLine: event.location != null,
       trailing: const Icon(Icons.chevron_right),

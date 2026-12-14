@@ -710,6 +710,17 @@ class $EventsTable extends Events with TableInfo<$EventsTable, EventRow> {
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
   );
+  static const VerificationMeta _threadIdMeta = const VerificationMeta(
+    'threadId',
+  );
+  @override
+  late final GeneratedColumn<String> threadId = GeneratedColumn<String>(
+    'thread_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _searchTextMeta = const VerificationMeta(
     'searchText',
   );
@@ -779,6 +790,7 @@ class $EventsTable extends Events with TableInfo<$EventsTable, EventRow> {
     cancelled,
     recurrenceEndUtc,
     reminders,
+    threadId,
     searchText,
     createdAt,
     updatedAt,
@@ -950,6 +962,12 @@ class $EventsTable extends Events with TableInfo<$EventsTable, EventRow> {
         reminders.isAcceptableOrUnknown(data['reminders']!, _remindersMeta),
       );
     }
+    if (data.containsKey('thread_id')) {
+      context.handle(
+        _threadIdMeta,
+        threadId.isAcceptableOrUnknown(data['thread_id']!, _threadIdMeta),
+      );
+    }
     if (data.containsKey('search_text')) {
       context.handle(
         _searchTextMeta,
@@ -1075,6 +1093,10 @@ class $EventsTable extends Events with TableInfo<$EventsTable, EventRow> {
         DriftSqlType.string,
         data['${effectivePrefix}reminders'],
       )!,
+      threadId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}thread_id'],
+      ),
       searchText: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}search_text'],
@@ -1132,6 +1154,10 @@ class EventRow extends DataClass implements Insertable<EventRow> {
   /// JSON list of reminder offsets in minutes (schema v4).
   final String reminders;
 
+  /// Follow-ups (schema v8): id of the first event of the chain this event
+  /// continues (« Revenir… »), null for an event that continues nothing.
+  final String? threadId;
+
   /// Normalized title, description and location (see `normalizeForSearch`).
   final String searchText;
   final int createdAt;
@@ -1160,6 +1186,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
     required this.cancelled,
     this.recurrenceEndUtc,
     required this.reminders,
+    this.threadId,
     required this.searchText,
     required this.createdAt,
     required this.updatedAt,
@@ -1210,6 +1237,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
       map['recurrence_end_utc'] = Variable<int>(recurrenceEndUtc);
     }
     map['reminders'] = Variable<String>(reminders);
+    if (!nullToAbsent || threadId != null) {
+      map['thread_id'] = Variable<String>(threadId);
+    }
     map['search_text'] = Variable<String>(searchText);
     map['created_at'] = Variable<int>(createdAt);
     map['updated_at'] = Variable<int>(updatedAt);
@@ -1263,6 +1293,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
           ? const Value.absent()
           : Value(recurrenceEndUtc),
       reminders: Value(reminders),
+      threadId: threadId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(threadId),
       searchText: Value(searchText),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -1300,6 +1333,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
       cancelled: serializer.fromJson<bool>(json['cancelled']),
       recurrenceEndUtc: serializer.fromJson<int?>(json['recurrenceEndUtc']),
       reminders: serializer.fromJson<String>(json['reminders']),
+      threadId: serializer.fromJson<String?>(json['threadId']),
       searchText: serializer.fromJson<String>(json['searchText']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
@@ -1332,6 +1366,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
       'cancelled': serializer.toJson<bool>(cancelled),
       'recurrenceEndUtc': serializer.toJson<int?>(recurrenceEndUtc),
       'reminders': serializer.toJson<String>(reminders),
+      'threadId': serializer.toJson<String?>(threadId),
       'searchText': serializer.toJson<String>(searchText),
       'createdAt': serializer.toJson<int>(createdAt),
       'updatedAt': serializer.toJson<int>(updatedAt),
@@ -1362,6 +1397,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
     bool? cancelled,
     Value<int?> recurrenceEndUtc = const Value.absent(),
     String? reminders,
+    Value<String?> threadId = const Value.absent(),
     String? searchText,
     int? createdAt,
     int? updatedAt,
@@ -1393,6 +1429,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
         ? recurrenceEndUtc.value
         : this.recurrenceEndUtc,
     reminders: reminders ?? this.reminders,
+    threadId: threadId.present ? threadId.value : this.threadId,
     searchText: searchText ?? this.searchText,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -1434,6 +1471,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
           ? data.recurrenceEndUtc.value
           : this.recurrenceEndUtc,
       reminders: data.reminders.present ? data.reminders.value : this.reminders,
+      threadId: data.threadId.present ? data.threadId.value : this.threadId,
       searchText: data.searchText.present
           ? data.searchText.value
           : this.searchText,
@@ -1468,6 +1506,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
           ..write('cancelled: $cancelled, ')
           ..write('recurrenceEndUtc: $recurrenceEndUtc, ')
           ..write('reminders: $reminders, ')
+          ..write('threadId: $threadId, ')
           ..write('searchText: $searchText, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -1500,6 +1539,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
     cancelled,
     recurrenceEndUtc,
     reminders,
+    threadId,
     searchText,
     createdAt,
     updatedAt,
@@ -1531,6 +1571,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
           other.cancelled == this.cancelled &&
           other.recurrenceEndUtc == this.recurrenceEndUtc &&
           other.reminders == this.reminders &&
+          other.threadId == this.threadId &&
           other.searchText == this.searchText &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -1560,6 +1601,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
   final Value<bool> cancelled;
   final Value<int?> recurrenceEndUtc;
   final Value<String> reminders;
+  final Value<String?> threadId;
   final Value<String> searchText;
   final Value<int> createdAt;
   final Value<int> updatedAt;
@@ -1588,6 +1630,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
     this.cancelled = const Value.absent(),
     this.recurrenceEndUtc = const Value.absent(),
     this.reminders = const Value.absent(),
+    this.threadId = const Value.absent(),
     this.searchText = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -1617,6 +1660,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
     this.cancelled = const Value.absent(),
     this.recurrenceEndUtc = const Value.absent(),
     this.reminders = const Value.absent(),
+    this.threadId = const Value.absent(),
     this.searchText = const Value.absent(),
     required int createdAt,
     required int updatedAt,
@@ -1652,6 +1696,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
     Expression<bool>? cancelled,
     Expression<int>? recurrenceEndUtc,
     Expression<String>? reminders,
+    Expression<String>? threadId,
     Expression<String>? searchText,
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
@@ -1681,6 +1726,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
       if (cancelled != null) 'cancelled': cancelled,
       if (recurrenceEndUtc != null) 'recurrence_end_utc': recurrenceEndUtc,
       if (reminders != null) 'reminders': reminders,
+      if (threadId != null) 'thread_id': threadId,
       if (searchText != null) 'search_text': searchText,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -1712,6 +1758,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
     Value<bool>? cancelled,
     Value<int?>? recurrenceEndUtc,
     Value<String>? reminders,
+    Value<String?>? threadId,
     Value<String>? searchText,
     Value<int>? createdAt,
     Value<int>? updatedAt,
@@ -1741,6 +1788,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
       cancelled: cancelled ?? this.cancelled,
       recurrenceEndUtc: recurrenceEndUtc ?? this.recurrenceEndUtc,
       reminders: reminders ?? this.reminders,
+      threadId: threadId ?? this.threadId,
       searchText: searchText ?? this.searchText,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -1818,6 +1866,9 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
     if (reminders.present) {
       map['reminders'] = Variable<String>(reminders.value);
     }
+    if (threadId.present) {
+      map['thread_id'] = Variable<String>(threadId.value);
+    }
     if (searchText.present) {
       map['search_text'] = Variable<String>(searchText.value);
     }
@@ -1861,6 +1912,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
           ..write('cancelled: $cancelled, ')
           ..write('recurrenceEndUtc: $recurrenceEndUtc, ')
           ..write('reminders: $reminders, ')
+          ..write('threadId: $threadId, ')
           ..write('searchText: $searchText, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -6707,6 +6759,7 @@ typedef $$EventsTableCreateCompanionBuilder = EventsCompanion Function({
   Value<bool> cancelled,
   Value<int?> recurrenceEndUtc,
   Value<String> reminders,
+  Value<String?> threadId,
   Value<String> searchText,
   required int createdAt,
   required int updatedAt,
@@ -6736,6 +6789,7 @@ typedef $$EventsTableUpdateCompanionBuilder = EventsCompanion Function({
   Value<bool> cancelled,
   Value<int?> recurrenceEndUtc,
   Value<String> reminders,
+  Value<String?> threadId,
   Value<String> searchText,
   Value<int> createdAt,
   Value<int> updatedAt,
@@ -6876,6 +6930,11 @@ class $$EventsTableFilterComposer
 
   ColumnFilters<String> get reminders => $composableBuilder(
     column: $table.reminders,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get threadId => $composableBuilder(
+    column: $table.threadId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7037,6 +7096,11 @@ class $$EventsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get threadId => $composableBuilder(
+    column: $table.threadId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get searchText => $composableBuilder(
     column: $table.searchText,
     builder: (column) => ColumnOrderings(column),
@@ -7163,6 +7227,9 @@ class $$EventsTableAnnotationComposer
   GeneratedColumn<String> get reminders =>
       $composableBuilder(column: $table.reminders, builder: (column) => column);
 
+  GeneratedColumn<String> get threadId =>
+      $composableBuilder(column: $table.threadId, builder: (column) => column);
+
   GeneratedColumn<String> get searchText => $composableBuilder(
     column: $table.searchText,
     builder: (column) => column,
@@ -7251,6 +7318,7 @@ class $$EventsTableTableManager
                 Value<bool> cancelled = const Value.absent(),
                 Value<int?> recurrenceEndUtc = const Value.absent(),
                 Value<String> reminders = const Value.absent(),
+                Value<String?> threadId = const Value.absent(),
                 Value<String> searchText = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
@@ -7279,6 +7347,7 @@ class $$EventsTableTableManager
                 cancelled: cancelled,
                 recurrenceEndUtc: recurrenceEndUtc,
                 reminders: reminders,
+                threadId: threadId,
                 searchText: searchText,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -7309,6 +7378,7 @@ class $$EventsTableTableManager
                 Value<bool> cancelled = const Value.absent(),
                 Value<int?> recurrenceEndUtc = const Value.absent(),
                 Value<String> reminders = const Value.absent(),
+                Value<String?> threadId = const Value.absent(),
                 Value<String> searchText = const Value.absent(),
                 required int createdAt,
                 required int updatedAt,
@@ -7337,6 +7407,7 @@ class $$EventsTableTableManager
                 cancelled: cancelled,
                 recurrenceEndUtc: recurrenceEndUtc,
                 reminders: reminders,
+                threadId: threadId,
                 searchText: searchText,
                 createdAt: createdAt,
                 updatedAt: updatedAt,

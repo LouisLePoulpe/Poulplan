@@ -169,7 +169,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get historyPast => 'Passés';
 
   @override
-  String get historyEmpty => 'Aucun autre événement lié.\nTouche deux fois un événement dans le calendrier (ou « Revenir… » dans son menu) pour programmer sa suite : elle apparaîtra ici.';
+  String get historyEmpty =>
+      'Aucun autre événement lié.\nTouche deux fois un événement dans le calendrier (ou « Revenir… » dans son menu) pour programmer sa suite : elle apparaîtra ici.';
 
   @override
   String get overlapWarning => 'Chevauche un autre événement';

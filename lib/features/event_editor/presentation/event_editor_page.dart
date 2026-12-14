@@ -237,251 +237,244 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
           ).length;
 
     final form = Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                TextField(
-                  controller: _title,
-                  autofocus: isNew,
-                  textCapitalization: TextCapitalization.sentences,
-                  style: Theme.of(context).textTheme.titleLarge,
-                  decoration: InputDecoration(
-                    labelText: l10n.fieldTitle,
-                    errorText: _titleError,
-                  ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            TextField(
+              controller: _title,
+              autofocus: isNew,
+              textCapitalization: TextCapitalization.sentences,
+              style: Theme.of(context).textTheme.titleLarge,
+              decoration: InputDecoration(
+                labelText: l10n.fieldTitle,
+                errorText: _titleError,
+              ),
+            ),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              secondary: const Icon(Icons.wb_sunny_outlined),
+              title: Text(l10n.allDay),
+              value: draft.allDay,
+              onChanged: (v) => setState(() => draft.allDay = v),
+            ),
+            _DateTimeRow(
+              key: const ValueKey('start'),
+              label: l10n.fieldStart,
+              day: draft.startDay,
+              minute: draft.allDay ? null : draft.startMinute,
+              onPickDate: () => _pickDate(start: true),
+              onPickTime: () => _pickTime(start: true),
+            ),
+            _DateTimeRow(
+              key: const ValueKey('end'),
+              label: l10n.fieldEnd,
+              day: draft.endDay,
+              minute: draft.allDay ? null : draft.endMinute,
+              onPickDate: () => _pickDate(start: false),
+              onPickTime: () => _pickTime(start: false),
+            ),
+            if (_timeError != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 16, bottom: 8),
+                child: Text(
+                  _timeError!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
-                const SizedBox(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  secondary: const Icon(Icons.wb_sunny_outlined),
-                  title: Text(l10n.allDay),
-                  value: draft.allDay,
-                  onChanged: (v) => setState(() => draft.allDay = v),
-                ),
-                _DateTimeRow(
-                  key: const ValueKey('start'),
-                  label: l10n.fieldStart,
-                  day: draft.startDay,
-                  minute: draft.allDay ? null : draft.startMinute,
-                  onPickDate: () => _pickDate(start: true),
-                  onPickTime: () => _pickTime(start: true),
-                ),
-                _DateTimeRow(
-                  key: const ValueKey('end'),
-                  label: l10n.fieldEnd,
-                  day: draft.endDay,
-                  minute: draft.allDay ? null : draft.endMinute,
-                  onPickDate: () => _pickDate(start: false),
-                  onPickTime: () => _pickTime(start: false),
-                ),
-                if (_timeError != null)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 16, bottom: 8),
-                    child: Text(
-                      _timeError!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                  ),
-                if (!draft.allDay)
-                  SwitchListTile(
-                    key: const ValueKey('local-time'),
-                    contentPadding: EdgeInsets.zero,
-                    secondary: const Icon(Icons.schedule),
-                    title: Text(l10n.fieldLocalTime),
-                    subtitle: Text(l10n.fieldLocalTimeHelp),
-                    value: draft.floating,
-                    // The times shown stay the same: they are read in the
-                    // device's zone from now on (or anchored to it).
-                    onChanged: (value) => setState(() {
-                      draft
-                        ..floating = value
-                        ..timeZone = ref.read(deviceTimeZoneProvider);
-                    }),
-                  ),
-                if (!draft.allDay && !draft.floating)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.public),
-                    title: Text(l10n.fieldTimeZone),
-                    subtitle: Text(draft.timeZone),
-                    onTap: () async {
-                      final zone = await showTimeZonePicker(
-                        context,
-                        draft.timeZone,
-                      );
-                      if (zone != null) setState(() => draft.timeZone = zone);
-                    },
-                  ),
-                _RecurrenceTile(
-                  draft: draft,
-                  // An occurrence's date is not the series' start.
-                  editableStart: _original?.seriesId == null,
-                  onChanged: () => setState(() {}),
-                ),
-                RemindersEditor(draft: draft, onChanged: () => setState(() {})),
-                _OverlapWarning(draft: draft, ignoreId: _original?.id),
-                const Divider(),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.label_outline),
-                  title: Text(l10n.fieldCategory),
-                  trailing: DropdownButton<String?>(
-                    value: categories.any((c) => c.id == draft.categoryId)
-                        ? draft.categoryId
-                        : null,
-                    onChanged: (v) => setState(() => draft.categoryId = v),
-                    items: [
-                      DropdownMenuItem(
-                        value: null,
-                        child: Text(l10n.noCategory),
-                      ),
-                      for (final c in categories)
-                        DropdownMenuItem(
-                          value: c.id,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              CircleAvatar(
-                                radius: 6,
-                                backgroundColor: Color(c.color),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(c.name),
-                            ],
+              ),
+            if (!draft.allDay)
+              SwitchListTile(
+                key: const ValueKey('local-time'),
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(Icons.schedule),
+                title: Text(l10n.fieldLocalTime),
+                subtitle: Text(l10n.fieldLocalTimeHelp),
+                value: draft.floating,
+                // The times shown stay the same: they are read in the
+                // device's zone from now on (or anchored to it).
+                onChanged: (value) => setState(() {
+                  draft
+                    ..floating = value
+                    ..timeZone = ref.read(deviceTimeZoneProvider);
+                }),
+              ),
+            if (!draft.allDay && !draft.floating)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.public),
+                title: Text(l10n.fieldTimeZone),
+                subtitle: Text(draft.timeZone),
+                onTap: () async {
+                  final zone = await showTimeZonePicker(
+                    context,
+                    draft.timeZone,
+                  );
+                  if (zone != null) setState(() => draft.timeZone = zone);
+                },
+              ),
+            _RecurrenceTile(
+              draft: draft,
+              // An occurrence's date is not the series' start.
+              editableStart: _original?.seriesId == null,
+              onChanged: () => setState(() {}),
+            ),
+            RemindersEditor(draft: draft, onChanged: () => setState(() {})),
+            _OverlapWarning(draft: draft, ignoreId: _original?.id),
+            const Divider(),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.label_outline),
+              title: Text(l10n.fieldCategory),
+              trailing: DropdownButton<String?>(
+                value: categories.any((c) => c.id == draft.categoryId)
+                    ? draft.categoryId
+                    : null,
+                onChanged: (v) => setState(() => draft.categoryId = v),
+                items: [
+                  DropdownMenuItem(value: null, child: Text(l10n.noCategory)),
+                  for (final c in categories)
+                    DropdownMenuItem(
+                      value: c.id,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CircleAvatar(
+                            radius: 6,
+                            backgroundColor: Color(c.color),
                           ),
-                        ),
-                    ],
-                  ),
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.palette_outlined),
-                  title: Text(l10n.fieldColor),
-                  subtitle: Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: ColorPalette(
-                      selected: draft.color,
-                      allowNone: true,
-                      noneLabel: l10n.colorFromCategory,
-                      onSelected: (c) => setState(() => draft.color = c),
-                    ),
-                  ),
-                ),
-                const Divider(),
-                TextField(
-                  controller: _location,
-                  // Another place: the position found before is wrong.
-                  onChanged: (_) {
-                    if (draft.placePoint != null) {
-                      setState(() => draft.placePoint = null);
-                    }
-                  },
-                  decoration: InputDecoration(
-                    icon: const Icon(Icons.place_outlined),
-                    labelText: l10n.fieldLocation,
-                    helperText: draft.placePoint == null
-                        ? null
-                        : l10n.placeFound,
-                    suffixIcon: IconButton(
-                      tooltip: l10n.placeSearch,
-                      icon: Icon(
-                        draft.placePoint == null
-                            ? Icons.travel_explore
-                            : Icons.where_to_vote,
+                          const SizedBox(width: 8),
+                          Text(c.name),
+                        ],
                       ),
-                      onPressed: () async {
-                        final place = await showPlaceSearch(
-                          context,
-                          initial: _location.text,
-                        );
-                        if (place == null) return;
-                        setState(() {
-                          if (_location.text.trim().isEmpty) {
-                            _location.text = place.label;
-                          }
-                          draft.placePoint = place.point;
-                        });
-                      },
                     ),
+                ],
+              ),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.palette_outlined),
+              title: Text(l10n.fieldColor),
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: ColorPalette(
+                  selected: draft.color,
+                  allowNone: true,
+                  noneLabel: l10n.colorFromCategory,
+                  onSelected: (c) => setState(() => draft.color = c),
+                ),
+              ),
+            ),
+            const Divider(),
+            TextField(
+              controller: _location,
+              // Another place: the position found before is wrong.
+              onChanged: (_) {
+                if (draft.placePoint != null) {
+                  setState(() => draft.placePoint = null);
+                }
+              },
+              decoration: InputDecoration(
+                icon: const Icon(Icons.place_outlined),
+                labelText: l10n.fieldLocation,
+                helperText: draft.placePoint == null ? null : l10n.placeFound,
+                suffixIcon: IconButton(
+                  tooltip: l10n.placeSearch,
+                  icon: Icon(
+                    draft.placePoint == null
+                        ? Icons.travel_explore
+                        : Icons.where_to_vote,
                   ),
+                  onPressed: () async {
+                    final place = await showPlaceSearch(
+                      context,
+                      initial: _location.text,
+                    );
+                    if (place == null) return;
+                    setState(() {
+                      if (_location.text.trim().isEmpty) {
+                        _location.text = place.label;
+                      }
+                      draft.placePoint = place.point;
+                    });
+                  },
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(left: 32),
-                  child: ValueListenableBuilder(
-                    valueListenable: _location,
-                    builder: (context, value, _) => NavigationButton(
-                      point: draft.placePoint,
-                      address: value.text,
-                      label: _title.text,
-                    ),
-                  ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(left: 32),
+              child: ValueListenableBuilder(
+                valueListenable: _location,
+                builder: (context, value, _) => NavigationButton(
+                  point: draft.placePoint,
+                  address: value.text,
+                  label: _title.text,
                 ),
-                RouteSection(
-                  eventId: _original == null
-                      ? null
-                      : _original!.seriesId ?? _original!.id,
-                  destination: draft.placePoint,
-                ),
-                TextField(
-                  controller: _videoLink,
-                  keyboardType: TextInputType.url,
-                  decoration: InputDecoration(
-                    icon: const Icon(Icons.videocam_outlined),
-                    labelText: l10n.fieldVideoLink,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    const Icon(Icons.event_busy_outlined),
-                    const SizedBox(width: 16),
-                    SegmentedButton<bool>(
-                      segments: [
-                        ButtonSegment(value: true, label: Text(l10n.busy)),
-                        ButtonSegment(value: false, label: Text(l10n.free)),
-                      ],
-                      selected: {draft.busy},
-                      onSelectionChanged: (s) =>
-                          setState(() => draft.busy = s.single),
-                    ),
+              ),
+            ),
+            RouteSection(
+              eventId: _original == null
+                  ? null
+                  : _original!.seriesId ?? _original!.id,
+              destination: draft.placePoint,
+            ),
+            TextField(
+              controller: _videoLink,
+              keyboardType: TextInputType.url,
+              decoration: InputDecoration(
+                icon: const Icon(Icons.videocam_outlined),
+                labelText: l10n.fieldVideoLink,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                const Icon(Icons.event_busy_outlined),
+                const SizedBox(width: 16),
+                SegmentedButton<bool>(
+                  segments: [
+                    ButtonSegment(value: true, label: Text(l10n.busy)),
+                    ButtonSegment(value: false, label: Text(l10n.free)),
                   ],
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  secondary: const Icon(Icons.calendar_view_month),
-                  title: Text(l10n.showInMonth),
-                  subtitle: Text(l10n.showInMonthSubtitle),
-                  value: draft.showInMonth,
-                  onChanged: (v) => setState(() => draft.showInMonth = v),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _description,
-                  minLines: 3,
-                  maxLines: 10,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(
-                    icon: const Icon(Icons.notes),
-                    labelText: l10n.fieldDescription,
-                    alignLabelWithHint: true,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                AttachmentsEditor(
-                  eventId: _original == null
-                      ? null
-                      : _original!.seriesId ?? _original!.id,
-                  pending: _pendingAttachments,
-                  onPendingChanged: () => setState(() {}),
+                  selected: {draft.busy},
+                  onSelectionChanged: (s) =>
+                      setState(() => draft.busy = s.single),
                 ),
               ],
             ),
-          ),
-        );
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              secondary: const Icon(Icons.calendar_view_month),
+              title: Text(l10n.showInMonth),
+              subtitle: Text(l10n.showInMonthSubtitle),
+              value: draft.showInMonth,
+              onChanged: (v) => setState(() => draft.showInMonth = v),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _description,
+              minLines: 3,
+              maxLines: 10,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                icon: const Icon(Icons.notes),
+                labelText: l10n.fieldDescription,
+                alignLabelWithHint: true,
+              ),
+            ),
+            const SizedBox(height: 8),
+            AttachmentsEditor(
+              eventId: _original == null
+                  ? null
+                  : _original!.seriesId ?? _original!.id,
+              pending: _pendingAttachments,
+              onPendingChanged: () => setState(() {}),
+            ),
+          ],
+        ),
+      ),
+    );
 
     final editor = CallbackShortcuts(
       bindings: {
@@ -562,7 +555,10 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
                     builder: (context, _) => IndexedStack(
                       index: tabs.index,
                       sizing: StackFit.expand,
-                      children: [form, FollowUpHistory(event: original)],
+                      children: [
+                        form,
+                        FollowUpHistory(event: original),
+                      ],
                     ),
                   );
                 },

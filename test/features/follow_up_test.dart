@@ -50,9 +50,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    return ProviderScope.containerOf(
-      tester.element(find.byType(PoulplanApp)),
-    );
+    return ProviderScope.containerOf(tester.element(find.byType(PoulplanApp)));
   }
 
   Future<void> unmount(WidgetTester tester) async {
@@ -193,8 +191,10 @@ void main() {
     // Only the other events of the chain, the 18th being in the past.
     expect(find.text('Passés'), findsOneWidget);
     expect(find.text('Garage (2)'), findsOneWidget);
-    expect(find.text('Mercredi 18 novembre 2026 · 14:00 – 15:00\nRue des Lilas'),
-        findsOneWidget);
+    expect(
+      find.text('Mercredi 18 novembre 2026 · 14:00 – 15:00\nRue des Lilas'),
+      findsOneWidget,
+    );
 
     // Tapping it opens it; its own history lists the first visit.
     await tester.tap(find.text('Garage (2)'));

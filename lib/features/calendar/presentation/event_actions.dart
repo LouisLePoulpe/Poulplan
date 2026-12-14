@@ -163,11 +163,7 @@ Future<CalendarEvent?> createFollowUpOnPickedDay(
   );
   if (picked == null) return null;
   final day = Day.fromDateTime(picked);
-  final created = await repository.createFollowUp(
-    event,
-    day,
-    display: display,
-  );
+  final created = await repository.createFollowUp(event, day, display: display);
   // Show the new event in a time grid, where it can be dragged to its hour.
   focusedDay.set(day);
   if (view != CalendarViewType.day && view != CalendarViewType.week) {

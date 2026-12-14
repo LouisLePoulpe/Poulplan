@@ -44,28 +44,31 @@ void main() {
     reminders: const [30],
   );
 
-  test('the follow-up is created on the chosen day, at the same time', () async {
-    final first = await garage();
-    final next = await events.createFollowUp(
-      first,
-      Day(2026, 12, 18),
-      display: paris,
-    );
+  test(
+    'the follow-up is created on the chosen day, at the same time',
+    () async {
+      final first = await garage();
+      final next = await events.createFollowUp(
+        first,
+        Day(2026, 12, 18),
+        display: paris,
+      );
 
-    expect(next.id, isNot(first.id));
-    expect(next.title, 'Garage (2)');
-    expect(dayTime(next.start), (12, 18, 10, 0));
-    expect(dayTime(next.end), (12, 18, 11, 30));
-    expect(next.threadId, first.id);
-    expect(next.description, 'Apporter le carnet');
-    expect(next.location, '12 rue des Lilas');
-    expect(next.color, 0xFF2196F3);
-    expect(next.reminders, [30]);
+      expect(next.id, isNot(first.id));
+      expect(next.title, 'Garage (2)');
+      expect(dayTime(next.start), (12, 18, 10, 0));
+      expect(dayTime(next.end), (12, 18, 11, 30));
+      expect(next.threadId, first.id);
+      expect(next.description, 'Apporter le carnet');
+      expect(next.location, '12 rue des Lilas');
+      expect(next.color, 0xFF2196F3);
+      expect(next.reminders, [30]);
 
-    // The first visit has not moved: its history is kept.
-    final stored = await events.findById(first.id);
-    expect(stored, first);
-  });
+      // The first visit has not moved: its history is kept.
+      final stored = await events.findById(first.id);
+      expect(stored, first);
+    },
+  );
 
   test('a later month and a later visit continue the same chain', () async {
     final first = await garage();
@@ -95,10 +98,11 @@ void main() {
 
     final chain = await events.watchChain(first.id).first;
     expect(chain.map((e) => e.id), [first.id, second.id, third.id, fourth.id]);
-    expect(
-      otherLinkedEvents(chain, third).map((e) => e.id),
-      [first.id, second.id, fourth.id],
-    );
+    expect(otherLinkedEvents(chain, third).map((e) => e.id), [
+      first.id,
+      second.id,
+      fourth.id,
+    ]);
   });
 
   test('the chain leaves out deleted events', () async {

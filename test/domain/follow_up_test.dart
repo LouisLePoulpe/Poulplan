@@ -47,7 +47,10 @@ void main() {
       expect(followUpBaseTitle('Kiné'), 'Kiné');
       expect(followUpNumber('Kiné'), 1);
       // Parentheses that are not a number stay in the title.
-      expect(followUpTitle('Réunion (projet)', const []), 'Réunion (projet) (2)');
+      expect(
+        followUpTitle('Réunion (projet)', const []),
+        'Réunion (projet) (2)',
+      );
     });
   });
 
@@ -57,10 +60,7 @@ void main() {
       expect(threadRootOf(event('b', threadId: 'a')), 'a');
       expect(threadRootOf(event('s@123', seriesId: 's')), 's');
       expect(threadRootOf(event('s@123')), 's');
-      expect(
-        threadRootOf(event('s@123', seriesId: 's', threadId: 'x')),
-        'x',
-      );
+      expect(threadRootOf(event('s@123', seriesId: 's', threadId: 'x')), 'x');
     });
 
     test('the history lists the other events only', () {
@@ -69,10 +69,7 @@ void main() {
         event('b', threadId: 'a'),
         event('c', threadId: 'a'),
       ];
-      expect(
-        otherLinkedEvents(chain, chain[1]).map((e) => e.id),
-        ['a', 'c'],
-      );
+      expect(otherLinkedEvents(chain, chain[1]).map((e) => e.id), ['a', 'c']);
       // An occurrence of the root series does not list its own series.
       final series = [event('s'), event('f', threadId: 's')];
       expect(
