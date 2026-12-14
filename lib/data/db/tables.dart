@@ -57,6 +57,10 @@ class Events extends Table {
   /// JSON list of reminder offsets in minutes (schema v4).
   TextColumn get reminders => text().withDefault(const Constant('[]'))();
 
+  /// Follow-ups (schema v8): id of the first event of the chain this event
+  /// continues (« Revenir… »), null for an event that continues nothing.
+  TextColumn get threadId => text().nullable()();
+
   /// Normalized title, description and location (see `normalizeForSearch`).
   TextColumn get searchText => text().withDefault(const Constant(''))();
 

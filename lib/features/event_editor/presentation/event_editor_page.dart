@@ -9,6 +9,7 @@ import '../../../core/time/device_time_zone.dart';
 import '../../../data/providers.dart';
 import '../../../domain/calendar/day.dart';
 import '../../../domain/calendar/day_layout.dart';
+import '../../../domain/calendar/follow_up.dart';
 import '../../../domain/editing/event_draft.dart';
 import '../../../domain/entities/calendar_event.dart';
 import '../../../domain/recurrence/recurrence_rule.dart';
@@ -21,6 +22,7 @@ import '../../maps/presentation/navigation_button.dart';
 import '../../maps/presentation/place_search.dart';
 import '../../maps/presentation/route_section.dart';
 import 'attachments_editor.dart';
+import 'follow_up_history.dart';
 import 'recurrence_dialog.dart';
 import 'reminders_editor.dart';
 import 'recurrence_text.dart';
@@ -224,53 +226,17 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
     final categories = ref.watch(categoriesProvider).value ?? const [];
     final isNew = _original == null;
 
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyS, control: true): _save,
-        const SingleActivator(LogicalKeyboardKey.escape): () => context.pop(),
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            tooltip: l10n.cancel,
-            icon: const Icon(Icons.close),
-            onPressed: () => context.pop(),
-          ),
-          title: Text(isNew ? l10n.newEvent : l10n.editEvent),
-          actions: [
-            if (!isNew)
-              PopupMenuButton<String>(
-                onSelected: (action) async {
-                  final original = _original!;
-                  if (action == 'duplicate') {
-                    final copy = await duplicateEvent(context, ref, original);
-                    if (context.mounted) {
-                      context.pushReplacement('/event/${copy.id}');
-                    }
-                  } else if (action == 'delete') {
-                    final deleted = await deleteEventWithUndo(
-                      context,
-                      ref,
-                      original,
-                    );
-                    if (deleted && context.mounted) context.pop();
-                  }
-                },
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: 'duplicate',
-                    child: Text(l10n.duplicate),
-                  ),
-                  PopupMenuItem(value: 'delete', child: Text(l10n.delete)),
-                ],
-              ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: FilledButton(onPressed: _save, child: Text(l10n.save)),
-            ),
-          ],
-        ),
-        body: Center(
+    final original = _original;
+    // Other events of the follow-up chain, counted in the tab's label.
+    final linked = original == null
+        ? 0
+        : otherLinkedEvents(
+            ref.watch(eventChainProvider(threadRootOf(original))).value ??
+                const [],
+            original,
+          ).length;
+
+    final form = Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
             child: ListView(
@@ -515,9 +481,97 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
               ],
             ),
           ),
+        );
+
+    final editor = CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyS, control: true): _save,
+        const SingleActivator(LogicalKeyboardKey.escape): () => context.pop(),
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: l10n.cancel,
+            icon: const Icon(Icons.close),
+            onPressed: () => context.pop(),
+          ),
+          title: Text(isNew ? l10n.newEvent : l10n.editEvent),
+          bottom: original == null
+              ? null
+              : TabBar(
+                  tabs: [
+                    Tab(text: l10n.tabDetails),
+                    Tab(
+                      text: linked == 0
+                          ? l10n.tabHistory
+                          : l10n.tabHistoryCount(linked),
+                    ),
+                  ],
+                ),
+          actions: [
+            if (!isNew)
+              PopupMenuButton<String>(
+                onSelected: (action) async {
+                  final original = _original!;
+                  if (action == 'followUp') {
+                    // Back to the calendar, on the day of the follow-up.
+                    final created = await createFollowUpOnPickedDay(
+                      context,
+                      ref,
+                      original,
+                    );
+                    if (created != null && context.mounted) context.pop();
+                  } else if (action == 'duplicate') {
+                    final copy = await duplicateEvent(context, ref, original);
+                    if (context.mounted) {
+                      context.pushReplacement('/event/${copy.id}');
+                    }
+                  } else if (action == 'delete') {
+                    final deleted = await deleteEventWithUndo(
+                      context,
+                      ref,
+                      original,
+                    );
+                    if (deleted && context.mounted) context.pop();
+                  }
+                },
+                itemBuilder: (context) => [
+                  PopupMenuItem(value: 'followUp', child: Text(l10n.followUp)),
+                  PopupMenuItem(
+                    value: 'duplicate',
+                    child: Text(l10n.duplicate),
+                  ),
+                  PopupMenuItem(value: 'delete', child: Text(l10n.delete)),
+                ],
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: FilledButton(onPressed: _save, child: Text(l10n.save)),
+            ),
+          ],
         ),
+        body: original == null
+            ? form
+            // Tabs change by tapping only (the form holds a map that pans
+            // sideways); both stay built, so the form keeps its state.
+            : Builder(
+                builder: (context) {
+                  final tabs = DefaultTabController.of(context);
+                  return ListenableBuilder(
+                    listenable: tabs,
+                    builder: (context, _) => IndexedStack(
+                      index: tabs.index,
+                      sizing: StackFit.expand,
+                      children: [form, FollowUpHistory(event: original)],
+                    ),
+                  );
+                },
+              ),
       ),
     );
+    return original == null
+        ? editor
+        : DefaultTabController(length: 2, child: editor);
   }
 }
 

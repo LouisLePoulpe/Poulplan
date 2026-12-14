@@ -52,6 +52,7 @@ class CalendarEvent {
     this.cancelled = false,
     this.kind = EventKind.event,
     this.reminders = const [],
+    this.threadId,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -97,6 +98,10 @@ class CalendarEvent {
   /// Reminders, in minutes before the start (before 09:00 of the first day
   /// for all-day events).
   final List<int> reminders;
+
+  /// For a follow-up (« Revenir… »): id of the first event of its chain.
+  /// See `threadRootOf`.
+  final String? threadId;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -132,6 +137,7 @@ class CalendarEvent {
     bool? cancelled,
     String? id,
     List<int>? reminders,
+    String? Function()? threadId,
     DateTime? updatedAt,
   }) {
     return CalendarEvent(
@@ -158,6 +164,7 @@ class CalendarEvent {
       cancelled: cancelled ?? this.cancelled,
       kind: kind,
       reminders: reminders ?? this.reminders,
+      threadId: threadId != null ? threadId() : this.threadId,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -187,6 +194,7 @@ class CalendarEvent {
       other.cancelled == cancelled &&
       other.kind == kind &&
       const ListEquality<int>().equals(other.reminders, reminders) &&
+      other.threadId == threadId &&
       other.createdAt == createdAt &&
       other.updatedAt == updatedAt;
 
@@ -210,6 +218,7 @@ class CalendarEvent {
     cancelled,
     kind,
     const ListEquality<int>().hash(reminders),
+    threadId,
     updatedAt,
   );
 

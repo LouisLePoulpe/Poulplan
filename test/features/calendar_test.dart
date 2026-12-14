@@ -14,6 +14,10 @@ import 'package:poulplan/features/calendar/presentation/views/month_view.dart';
 import 'package:poulplan/features/calendar/providers/calendar_providers.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
+/// A single tap on an event opens it once the double-tap delay is over
+/// (a double tap creates its follow-up).
+const doubleTapWait = Duration(milliseconds: 400);
+
 void main() {
   late AppDatabase db;
   late EventRepository events;
@@ -177,6 +181,7 @@ void main() {
 
     // Edit.
     await tester.tap(find.text('Dentiste'));
+    await tester.pump(doubleTapWait);
     await tester.pumpAndSettle();
     expect(find.text("Modifier l'événement"), findsOneWidget);
     await tester.enterText(
@@ -191,6 +196,7 @@ void main() {
 
     // Duplicate.
     await tester.tap(find.text('Orthodontiste'));
+    await tester.pump(doubleTapWait);
     await tester.pumpAndSettle();
     await tester.tap(find.byType(PopupMenuButton<String>));
     await tester.pumpAndSettle();
@@ -202,6 +208,7 @@ void main() {
 
     // Delete then undo.
     await tester.tap(find.text('Orthodontiste').first);
+    await tester.pump(doubleTapWait);
     await tester.pumpAndSettle();
     await tester.tap(find.byType(PopupMenuButton<String>));
     await tester.pumpAndSettle();
@@ -214,6 +221,7 @@ void main() {
 
     // Delete again: the « undo » bar goes away by itself.
     await tester.tap(find.text('Orthodontiste').first);
+    await tester.pump(doubleTapWait);
     await tester.pumpAndSettle();
     await tester.tap(find.byType(PopupMenuButton<String>));
     await tester.pumpAndSettle();
@@ -260,6 +268,7 @@ void main() {
       DateTime.utc(2026, 11, 4, 14),
     );
     await tester.tap(find.text('Sieste'));
+    await tester.pump(doubleTapWait);
     await tester.pumpAndSettle();
     final option = find.text('Afficher dans la vue Mois');
     await tester.dragUntilVisible(
@@ -329,6 +338,7 @@ void main() {
       DateTime.utc(2026, 11, 5, 15),
     );
     await tester.tap(find.text('Cours'));
+    await tester.pump(doubleTapWait);
     await tester.pumpAndSettle();
     // Move the end date one day earlier than the start.
     await tester.tap(find.text('jeu. 5 nov. 2026').last);

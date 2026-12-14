@@ -368,6 +368,8 @@ class MonthEventChip extends ConsumerWidget {
       // Too small a target for screen readers: they open the day cell.
       excludeFromSemantics: true,
       onTap: () => openEvent(context, event),
+      // « Revenir… »: the follow-up of this event on another day.
+      onDoubleTap: () => createFollowUpOnPickedDay(context, ref, event),
       onSecondaryTapUp: (details) =>
           showEventMenu(context, ref, event, details.globalPosition),
       child: EventDragSource(

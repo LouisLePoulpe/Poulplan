@@ -555,6 +555,8 @@ class _TimedEventTile extends ConsumerWidget {
 
     return GestureDetector(
       onTap: () => openEvent(context, event),
+      // « Revenir… »: the follow-up of this event on another day.
+      onDoubleTap: () => createFollowUpOnPickedDay(context, ref, event),
       onSecondaryTapUp: (details) =>
           showEventMenu(context, ref, event, details.globalPosition),
       child: Semantics(

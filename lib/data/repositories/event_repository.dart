@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../../domain/calendar/day.dart';
 import '../../domain/calendar/event_timing.dart';
 import '../../domain/calendar/floating_time.dart';
+import '../../domain/calendar/follow_up.dart';
 import '../../domain/entities/calendar_event.dart';
 import '../../domain/holidays/french_holidays.dart';
 import '../../domain/recurrence/expansion.dart';
@@ -187,6 +188,7 @@ class EventRepository {
     DateTime? originalStart,
     bool cancelled = false,
     List<int> reminders = const [],
+    String? threadId,
   }) async {
     final now = _nowUtc();
     final event = CalendarEvent(
@@ -210,6 +212,7 @@ class EventRepository {
       originalStart: originalStart?.toUtc(),
       cancelled: cancelled,
       reminders: reminders,
+      threadId: threadId,
       createdAt: now,
       updatedAt: now,
     );
@@ -313,6 +316,56 @@ class EventRepository {
     reminders: event.reminders,
   );
 
+  /// Creates the follow-up of [event] (« Revenir… ») on [day], a day of the
+  /// [display] zone: same time of day and duration (as when dragging it to
+  /// that day), same details, a numbered title (« Garage (2) ») and linked to
+  /// [event]'s chain. [event] itself is left untouched, so it stays in the
+  /// history. A follow-up of a recurring event is a single event.
+  Future<CalendarEvent> createFollowUp(
+    CalendarEvent event,
+    Day day, {
+    required tz.Location display,
+  }) async {
+    final root = threadRootOf(event);
+    final chain = await _chainRows(root).get();
+    final moved = moveToDay(event, day, display: display);
+    return create(
+      title: followUpTitle(event.title, [for (final r in chain) r.title]),
+      description: event.description,
+      categoryId: event.categoryId,
+      color: event.color,
+      location: event.location,
+      videoLink: event.videoLink,
+      placePoint: event.placePoint,
+      showInMonth: event.showInMonth,
+      busy: event.busy,
+      allDay: event.allDay,
+      start: moved.start,
+      end: moved.end,
+      // An occurrence of a series in local time is in local time too.
+      timeZone: event.timeZone,
+      reminders: event.reminders,
+      threadId: root,
+    );
+  }
+
+  /// Every stored event of the chain [root] (see `threadRootOf`): the root
+  /// itself and its follow-ups, oldest first. A root that is a recurring
+  /// series appears as its master.
+  Stream<List<CalendarEvent>> watchChain(String root) => _chainRows(
+    root,
+  ).watch().map((rows) => [for (final r in rows) _shown(rowToEvent(r))]);
+
+  SimpleSelectStatement<$EventsTable, EventRow> _chainRows(String root) =>
+      _db.select(_events)
+        ..where(
+          (e) =>
+              e.deletedAt.isNull() &
+              e.cancelled.equals(false) &
+              (e.id.equals(root) | e.threadId.equals(root)),
+        )
+        ..orderBy([(e) => OrderingTerm.asc(e.startUtc)]);
+
   /// Undoes [delete].
   Future<void> restore(String id) async {
     final ids = await _withOverrides(id);
@@ -373,6 +426,7 @@ class EventRepository {
             rrule: edited.rrule == master.rrule ? remaining : edited.rrule,
             holidayRule: edited.holidayRule,
             reminders: edited.reminders,
+            threadId: edited.threadId,
           );
         });
     }
@@ -610,6 +664,7 @@ class EventRepository {
         : _utc(r.originalStartUtc!),
     cancelled: r.cancelled,
     reminders: _parseReminders(r.reminders),
+    threadId: r.threadId,
     createdAt: _utc(r.createdAt),
     updatedAt: _utc(r.updatedAt),
   );
@@ -636,6 +691,7 @@ class EventRepository {
     originalStartUtc: Value(e.originalStart?.millisecondsSinceEpoch),
     cancelled: Value(e.cancelled),
     reminders: Value(jsonEncode(e.reminders)),
+    threadId: Value(e.threadId),
     recurrenceEndUtc: Value(_recurrenceEnd(e)),
     searchText: Value(searchTextFor(e.title, e.description, e.location)),
     createdAt: Value(e.createdAt.millisecondsSinceEpoch),

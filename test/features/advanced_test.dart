@@ -23,6 +23,10 @@ import 'package:poulplan/features/calendar/presentation/views/month_view.dart';
 import 'package:poulplan/features/calendar/providers/calendar_providers.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
+/// A single tap on an event opens it once the double-tap delay is over
+/// (a double tap creates its follow-up).
+const doubleTapWait = Duration(milliseconds: 400);
+
 void main() {
   late AppDatabase db;
   late EventRepository events;
@@ -226,6 +230,7 @@ void main() {
     );
     await pumpApp(tester, directory: dir);
     await tester.tap(find.text('Train'));
+    await tester.pump(doubleTapWait);
     await tester.pumpAndSettle();
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
     await tester.pumpAndSettle();
@@ -262,6 +267,7 @@ void main() {
     );
     await pumpApp(tester);
     await tester.tap(find.text('Rendez-vous'));
+    await tester.pump(doubleTapWait);
     await tester.pumpAndSettle();
     expect(find.text('Position trouvée sur la carte'), findsOneWidget);
     await tester.scrollUntilVisible(
@@ -292,6 +298,7 @@ void main() {
     await pumpApp(tester);
     await weeklySeries(tester);
     await tester.tap(find.text('Piscine').at(1));
+    await tester.pump(doubleTapWait);
     await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextField, 'Piscine'),
@@ -310,6 +317,7 @@ void main() {
     await pumpApp(tester);
     await weeklySeries(tester);
     await tester.tap(find.text('Piscine').at(2));
+    await tester.pump(doubleTapWait);
     await tester.pumpAndSettle();
     await tester.tap(find.byType(PopupMenuButton<String>));
     await tester.pumpAndSettle();

@@ -328,6 +328,66 @@ abstract class AppLocalizations {
   /// **'Événement dupliqué'**
   String get eventDuplicated;
 
+  /// No description provided for @followUp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenir…'**
+  String get followUp;
+
+  /// No description provided for @followUpPickDay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suite de « {title} »'**
+  String followUpPickDay(String title);
+
+  /// No description provided for @followUpConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer la suite'**
+  String get followUpConfirm;
+
+  /// No description provided for @followUpCreated.
+  ///
+  /// In fr, this message translates to:
+  /// **'« {title} » créé : fais-le glisser pour changer l'heure'**
+  String followUpCreated(String title);
+
+  /// No description provided for @tabDetails.
+  ///
+  /// In fr, this message translates to:
+  /// **'Détails'**
+  String get tabDetails;
+
+  /// No description provided for @tabHistory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Historique'**
+  String get tabHistory;
+
+  /// No description provided for @tabHistoryCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Historique ({count})'**
+  String tabHistoryCount(int count);
+
+  /// No description provided for @historyUpcoming.
+  ///
+  /// In fr, this message translates to:
+  /// **'À venir'**
+  String get historyUpcoming;
+
+  /// No description provided for @historyPast.
+  ///
+  /// In fr, this message translates to:
+  /// **'Passés'**
+  String get historyPast;
+
+  /// No description provided for @historyEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun autre événement lié.\nTouche deux fois un événement dans le calendrier (ou « Revenir… » dans son menu) pour programmer sa suite : elle apparaîtra ici.'**
+  String get historyEmpty;
+
   /// No description provided for @overlapWarning.
   ///
   /// In fr, this message translates to:

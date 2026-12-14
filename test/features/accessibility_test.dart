@@ -18,6 +18,10 @@ import 'package:timezone/data/latest.dart' as tzdata;
 
 /// Basic accessibility: tap targets, labels and contrast (Flutter's
 /// guidelines), and large text on a phone without overflow.
+/// A single tap on an event opens it once the double-tap delay is over
+/// (a double tap creates its follow-up).
+const doubleTapWait = Duration(milliseconds: 400);
+
 void main() {
   late AppDatabase db;
 
@@ -104,6 +108,7 @@ void main() {
     await pumpApp(tester, textScale: 2);
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Dentiste').first);
+    await tester.pump(doubleTapWait);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await unmount(tester);

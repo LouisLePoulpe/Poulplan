@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/routing/app_router.dart';
 import '../../../data/providers.dart';
 import '../../../data/repositories/event_repository.dart';
+import '../../../domain/calendar/day.dart';
 import '../../../domain/entities/calendar_event.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../providers/calendar_providers.dart';
 
 /// Opens what was tapped: the editor for events, the birthdays list for
 /// birthdays; holidays only show their name.
@@ -128,6 +131,64 @@ Future<CalendarEvent> duplicateEvent(
   return copy;
 }
 
+/// « Revenir… »: asks for a day in a month calendar and creates there the
+/// follow-up of [event] (same time, numbered title, linked to it). Then shows
+/// that day in a time grid, where the new event can be dragged to another
+/// hour. [event] itself does not change. Returns the follow-up, or null when
+/// cancelled.
+Future<CalendarEvent?> createFollowUpOnPickedDay(
+  BuildContext context,
+  WidgetRef ref,
+  CalendarEvent event,
+) async {
+  if (event.kind != EventKind.event) return null;
+  // Read before waiting: the tapped widget may be rebuilt meanwhile.
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final repository = ref.read(eventRepositoryProvider);
+  final display = ref.read(displayLocationProvider);
+  final focusedDay = ref.read(focusedDayProvider.notifier);
+  final views = ref.read(calendarViewProvider.notifier);
+  final view = ref.read(calendarViewProvider);
+  final shownDay = event.allDay
+      ? Day.fromDateTime(event.start)
+      : Day.fromDateTime(tz.TZDateTime.from(event.start, display));
+  final picked = await showDatePicker(
+    context: context,
+    initialDate: shownDay.toLocalMidnight(),
+    firstDate: DateTime(1900),
+    lastDate: DateTime(2200),
+    helpText: l10n.followUpPickDay(event.title),
+    confirmText: l10n.followUpConfirm,
+  );
+  if (picked == null) return null;
+  final day = Day.fromDateTime(picked);
+  final created = await repository.createFollowUp(
+    event,
+    day,
+    display: display,
+  );
+  // Show the new event in a time grid, where it can be dragged to its hour.
+  focusedDay.set(day);
+  if (view != CalendarViewType.day && view != CalendarViewType.week) {
+    views.select(CalendarViewType.day);
+  }
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(l10n.followUpCreated(created.title)),
+        persist: false,
+        duration: const Duration(seconds: 6),
+        action: SnackBarAction(
+          label: l10n.undo,
+          onPressed: () => repository.delete(created.id),
+        ),
+      ),
+    );
+  return created;
+}
+
 /// Persists an event moved by drag and drop (asking for the scope when it
 /// belongs to a series).
 Future<void> saveMovedEvent(
@@ -162,6 +223,7 @@ Future<void> showEventMenu(
     ),
     items: [
       PopupMenuItem(value: 'edit', child: Text(l10n.edit)),
+      PopupMenuItem(value: 'followUp', child: Text(l10n.followUp)),
       PopupMenuItem(value: 'duplicate', child: Text(l10n.duplicate)),
       PopupMenuItem(value: 'delete', child: Text(l10n.delete)),
     ],
@@ -170,6 +232,8 @@ Future<void> showEventMenu(
   switch (action) {
     case 'edit':
       openEvent(context, event);
+    case 'followUp':
+      await createFollowUpOnPickedDay(context, ref, event);
     case 'duplicate':
       await duplicateEvent(context, ref, event);
     case 'delete':

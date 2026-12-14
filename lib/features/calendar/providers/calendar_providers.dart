@@ -159,3 +159,12 @@ final categoryColorsProvider = Provider<Map<String, int>>((ref) {
   final categories = ref.watch(categoriesProvider).value ?? const [];
   return {for (final c in categories) c.id: c.color};
 });
+
+/// Every event of the follow-up chain whose root is the given id (see
+/// `threadRootOf`), oldest first: the « Historique » tab of the editor.
+final eventChainProvider = StreamProvider.autoDispose
+    .family<List<CalendarEvent>, String>((ref, root) {
+      // Events in local time are shown in the current zone.
+      ref.watch(displayLocationProvider);
+      return ref.watch(eventRepositoryProvider).watchChain(root);
+    });

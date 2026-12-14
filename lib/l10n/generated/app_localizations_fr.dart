@@ -136,6 +136,42 @@ class AppLocalizationsFr extends AppLocalizations {
   String get eventDuplicated => 'Événement dupliqué';
 
   @override
+  String get followUp => 'Revenir…';
+
+  @override
+  String followUpPickDay(String title) {
+    return 'Suite de « $title »';
+  }
+
+  @override
+  String get followUpConfirm => 'Créer la suite';
+
+  @override
+  String followUpCreated(String title) {
+    return '« $title » créé : fais-le glisser pour changer l\'heure';
+  }
+
+  @override
+  String get tabDetails => 'Détails';
+
+  @override
+  String get tabHistory => 'Historique';
+
+  @override
+  String tabHistoryCount(int count) {
+    return 'Historique ($count)';
+  }
+
+  @override
+  String get historyUpcoming => 'À venir';
+
+  @override
+  String get historyPast => 'Passés';
+
+  @override
+  String get historyEmpty => 'Aucun autre événement lié.\nTouche deux fois un événement dans le calendrier (ou « Revenir… » dans son menu) pour programmer sa suite : elle apparaîtra ici.';
+
+  @override
   String get overlapWarning => 'Chevauche un autre événement';
 
   @override

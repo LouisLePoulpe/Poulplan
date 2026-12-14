@@ -46,6 +46,37 @@
   "undo": "Annuler",
   "eventDeleted": "« {title} » supprimé",
   "eventDuplicated": "Événement dupliqué",
+  "followUp": "Revenir…",
+  "followUpPickDay": "Suite de « {title} »",
+  "@followUpPickDay": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "followUpConfirm": "Créer la suite",
+  "followUpCreated": "« {title} » créé : fais-le glisser pour changer l'heure",
+  "@followUpCreated": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "tabDetails": "Détails",
+  "tabHistory": "Historique",
+  "tabHistoryCount": "Historique ({count})",
+  "@tabHistoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyUpcoming": "À venir",
+  "historyPast": "Passés",
+  "historyEmpty": "Aucun autre événement lié.\nTouche deux fois un événement dans le calendrier (ou « Revenir… » dans son menu) pour programmer sa suite : elle apparaîtra ici.",
   "overlapWarning": "Chevauche un autre événement",
   "overlapsWith": "Chevauche : {titles}",
   "fieldTitle": "Titre",

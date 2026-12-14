@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'generated/schema.dart';
 
 import 'generated/schema_v1.dart' as v1;
-import 'generated/schema_v7.dart' as v7;
+import 'generated/schema_v8.dart' as v8;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -60,7 +60,7 @@ void main() {
         updatedAt: 2,
         deletedAt: null,
       );
-      const expected = v7.EventsData(
+      const expected = v8.EventsData(
         id: 'e1',
         title: 'Fête de Noël',
         description: "À l'école",
@@ -83,6 +83,7 @@ void main() {
         cancelled: 0,
         recurrenceEndUtc: null,
         reminders: '[]',
+        threadId: null,
         searchText: "fete de noel a l'ecole lyon",
         createdAt: 1,
         updatedAt: 2,
@@ -91,9 +92,9 @@ void main() {
 
       await verifier.testWithDataIntegrity(
         oldVersion: 1,
-        newVersion: 7,
+        newVersion: 8,
         createOld: v1.DatabaseAtV1.new,
-        createNew: v7.DatabaseAtV7.new,
+        createNew: v8.DatabaseAtV8.new,
         openTestedDatabase: AppDatabase.new,
         createItems: (batch, oldDb) => batch.insert(oldDb.events, old),
         validateItems: (newDb) async {

@@ -1,0 +1,1 @@
+"Come back…": double-tap an appointment, pick a day, and its follow-up is created there ("Garage (2)") without moving the first one. New "History" tab in the editor.
