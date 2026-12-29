@@ -18,6 +18,10 @@ abstract final class BrandColors {
 abstract final class EventStyle {
   static const tintAlpha = 0.25;
   static const barWidth = 3.0;
+
+  /// Travel time around the event: same colour, paler.
+  static const travelTintAlpha = 0.11;
+  static const travelBarAlpha = 0.4;
   static const radius = 6.0;
 
   /// The « now » line, with a dot at its start.
@@ -25,6 +29,9 @@ abstract final class EventStyle {
 
   static Color tint(Color color, Color surface) =>
       Color.alphaBlend(color.withValues(alpha: tintAlpha), surface);
+
+  static Color travelTint(Color color, Color surface) =>
+      Color.alphaBlend(color.withValues(alpha: travelTintAlpha), surface);
 }
 
 abstract final class AppTheme {

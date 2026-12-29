@@ -4,7 +4,10 @@
 import 'dart:io';
 
 const _kinds = <String, List<String>>{
-  'BSD-3-Clause': ['Redistribution and use in source and binary forms', 'Neither the name'],
+  'BSD-3-Clause': [
+    'Redistribution and use in source and binary forms',
+    'Neither the name',
+  ],
   'BSD-2-Clause': ['Redistribution and use in source and binary forms'],
   'MIT': ['Permission is hereby granted, free of charge'],
   'Apache-2.0': ['Apache License', 'Version 2.0'],
@@ -23,19 +26,25 @@ String classify(String text) {
 }
 
 Future<void> main() async {
-  final runtime = (await Process.run('dart', [
-    'pub', 'deps', '--style=list', '--no-dev',
-  ])).stdout as String;
-  final names = RegExp(r'^\s*- ([a-z0-9_]+) ', multiLine: true)
-      .allMatches(runtime)
-      .map((m) => m[1]!)
-      .toSet();
+  final runtime =
+      (await Process.run('dart', [
+            'pub',
+            'deps',
+            '--style=list',
+            '--no-dev',
+          ])).stdout
+          as String;
+  final names = RegExp(
+    r'^\s*- ([a-z0-9_]+) ',
+    multiLine: true,
+  ).allMatches(runtime).map((m) => m[1]!).toSet();
   final lock = File('pubspec.lock').readAsStringSync();
   final entries = RegExp(
     r'^  ([a-z0-9_]+):\n(?:    .*\n)*?    source: (\w+)\n    version: "([^"]+)"',
     multiLine: true,
   ).allMatches(lock);
-  final home = Platform.environment['PUB_CACHE'] ??
+  final home =
+      Platform.environment['PUB_CACHE'] ??
       '${Platform.environment['HOME']}/.pub-cache';
   final rows = <String>[];
   var unknown = 0;
@@ -60,8 +69,10 @@ Future<void> main() async {
   stdout
     ..writeln('# Licences des dépendances')
     ..writeln()
-    ..writeln('Généré par `dart run tool/license_audit.dart` (dépendances '
-        "d'exécution Dart uniquement ; Android : voir plus bas).")
+    ..writeln(
+      'Généré par `dart run tool/license_audit.dart` (dépendances '
+      "d'exécution Dart uniquement ; Android : voir plus bas).",
+    )
     ..writeln()
     ..writeln('| Paquet | Version | Licence |')
     ..writeln('|---|---|---|')

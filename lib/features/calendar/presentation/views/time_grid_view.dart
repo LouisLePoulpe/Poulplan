@@ -412,6 +412,22 @@ class _DayColumn extends ConsumerWidget {
                   ),
                 ),
                 for (final p in positioned)
+                  for (final (from, to) in [
+                    (p.blockStart, p.startMinute),
+                    (p.endMinute, p.blockEnd),
+                  ])
+                    if (to > from)
+                      Positioned(
+                        top: from / 60 * _hourHeight,
+                        height: (to - from) / 60 * _hourHeight,
+                        left: width * p.column / p.columns,
+                        width: width / p.columns,
+                        child: _TravelTile(
+                          event: p.event,
+                          height: (to - from) / 60 * _hourHeight,
+                        ),
+                      ),
+                for (final p in positioned)
                   Positioned(
                     top: p.startMinute / 60 * _hourHeight,
                     height: (p.endMinute - p.startMinute) / 60 * _hourHeight,
@@ -465,6 +481,58 @@ class _NowLine extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Travel time before or after an event: its colour, paler. Opens the event.
+class _TravelTile extends ConsumerWidget {
+  const _TravelTile({required this.event, required this.height});
+
+  final CalendarEvent event;
+  final double height;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final color = eventColor(ref, context, event);
+    final text = AppLocalizations.of(context).travelBlock(event.travelMinutes);
+    return Semantics(
+      label: '${event.title}, $text',
+      excludeSemantics: true,
+      child: GestureDetector(
+        // Screen readers open the event from its own tile.
+        excludeFromSemantics: true,
+        behavior: HitTestBehavior.opaque,
+        onTap: () => openEvent(context, event),
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(1, 0, 2, 0),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          alignment: Alignment.centerLeft,
+          decoration: BoxDecoration(
+            color: EventStyle.travelTint(color, theme.colorScheme.surface),
+            borderRadius: BorderRadius.circular(EventStyle.radius),
+            border: Border(
+              left: BorderSide(
+                color: color.withValues(alpha: EventStyle.travelBarAlpha),
+                width: EventStyle.barWidth,
+              ),
+            ),
+          ),
+          // Under about 15 minutes, the block alone.
+          child: height < 13
+              ? null
+              : Text(
+                  text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    height: 1,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
 }
 
 class _TimedEventTile extends ConsumerWidget {

@@ -194,9 +194,17 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
         val start: Int,
         val end: Int,
         val column: Int,
-        var columns: Int,
-        var titleHour: Int = 0,
-    )
+        val columns: Int,
+        /** Travel time before or after the event, rather than the event. */
+        val travel: Boolean = false,
+        /** Over at that instant: shown fainter. */
+        val over: Long = entry.end,
+    ) {
+        /** Title in the hour that shows the biggest part of it. */
+        val titleHour: Int = (start / 60..min(23, (end - 1) / 60)).maxByOrNull { h ->
+            min(end, h * 60 + 60) - max(start, h * 60)
+        } ?: (start / 60)
+    }
 
     /**
      * Same placement as the app's day view ([DayLayout], ported from the
@@ -206,16 +214,24 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
     private fun layoutDay(timed: List<WidgetEntry>, day: LocalDate, zone: ZoneId): List<Placed> {
         val byId = timed.associateBy { it.id }
         return DayLayout.layout(
-            timed.map { DayLayout.Timed(it.id, it.start, it.end) }, day, zone,
-        ).mapNotNull { slot ->
-            val entry = byId[slot.id] ?: return@mapNotNull null
-            val start = slot.start
-            val end = slot.end
-            Placed(entry, start, end, min(slot.column, SLOTS - 1), min(SLOTS, slot.columns)).apply {
-                // Title in the hour that shows the biggest part of the event.
-                titleHour = (start / 60..min(23, (end - 1) / 60)).maxByOrNull { h ->
-                    min(end, h * 60 + 60) - max(start, h * 60)
-                } ?: (start / 60)
+            timed.map { DayLayout.Timed(it.id, it.start, it.end, it.travel) }, day, zone,
+        ).flatMap { slot ->
+            val entry = byId[slot.id] ?: return@flatMap emptyList()
+            val column = min(slot.column, SLOTS - 1)
+            val columns = min(SLOTS, slot.columns)
+            buildList {
+                add(Placed(entry, slot.start, slot.end, column, columns))
+                if (slot.blockStart < slot.start) {
+                    add(Placed(entry, slot.blockStart, slot.start, column, columns, true, entry.start))
+                }
+                if (slot.blockEnd > slot.end) {
+                    add(
+                        Placed(
+                            entry, slot.end, slot.blockEnd, column, columns, true,
+                            entry.end + entry.travel * 60_000L,
+                        ),
+                    )
+                }
             }
         }
     }
@@ -233,7 +249,9 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
         val from = hour * 60
         val to = from + 60
         val dpPerMinute = hourDp / 60f
-        val slices = placed.filter { it.start < to && it.end > from }.sortedBy { it.column }
+        // Events first: they keep their lane if an hour is ever too busy.
+        val slices = placed.filter { it.start < to && it.end > from }
+            .sortedWith(compareBy({ it.travel }, { it.column }))
         LANES.forEachIndexed { i, (lane, slots) ->
             val p = slices.getOrNull(i)
             if (p == null) {
@@ -255,17 +273,26 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
                         // Same look as the app (EventStyle): event colour at
                         // 25 % behind the text, full colour in the bar;
                         // finished events fainter.
-                        val finished = p.entry.end <= now.toEpochMilli()
+                        // Travel time: the same colour, paler.
+                        val finished = p.over <= now.toEpochMilli()
                         val rgb = p.entry.color and 0xFFFFFF
-                        val tint = (if (finished) 0x1A else 0x40) shl 24 or rgb
+                        val tintAlpha = when {
+                            p.travel -> if (finished) 0x0F else 0x1C
+                            else -> if (finished) 0x1A else 0x40
+                        }
+                        val barAlpha = when {
+                            p.travel -> if (finished) 0x33 else 0x66
+                            else -> if (finished) 0x80 else 0xFF
+                        }
+                        val tint = tintAlpha shl 24 or rgb
                         views.setColorStateList(
                             slot.box, "setBackgroundTintList", ColorStateList.valueOf(tint),
                         )
                         views.setInt(
                             slot.bar, "setBackgroundColor",
-                            (if (finished) 0x80 else 0xFF) shl 24 or rgb,
+                            barAlpha shl 24 or rgb,
                         )
-                        if (finished) {
+                        if (finished || p.travel) {
                             views.setColorInt(
                                 slot.text, "setTextColor",
                                 context.themedColor(R.color.widget_text_dim, night = false),
@@ -279,6 +306,8 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
                         val lines = max(1, ((height - 2f) / LINE_DP).toInt())
                         val text = when {
                             hour != p.titleHour -> ""
+                            // Under about 15 minutes, the block alone.
+                            p.travel -> if (height < 12f) "" else "Trajet · ${p.entry.travel} min"
                             lines == 1 -> "${p.entry.title} · ${p.entry.time ?: ""}"
                             else -> "${p.entry.title}\n${p.entry.time}–${p.entry.endTime ?: ""}"
                         }
@@ -364,6 +393,18 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
                 Slot(R.id.tl_lane_3_1, R.id.tl_lane_3_1_bar, R.id.tl_lane_3_1_text),
                 Slot(R.id.tl_lane_3_2, R.id.tl_lane_3_2_bar, R.id.tl_lane_3_2_text),
                 Slot(R.id.tl_lane_3_3, R.id.tl_lane_3_3_bar, R.id.tl_lane_3_3_text),
+            ),
+            R.id.tl_lane_4 to listOf(
+                Slot(R.id.tl_lane_4_0, R.id.tl_lane_4_0_bar, R.id.tl_lane_4_0_text),
+                Slot(R.id.tl_lane_4_1, R.id.tl_lane_4_1_bar, R.id.tl_lane_4_1_text),
+                Slot(R.id.tl_lane_4_2, R.id.tl_lane_4_2_bar, R.id.tl_lane_4_2_text),
+                Slot(R.id.tl_lane_4_3, R.id.tl_lane_4_3_bar, R.id.tl_lane_4_3_text),
+            ),
+            R.id.tl_lane_5 to listOf(
+                Slot(R.id.tl_lane_5_0, R.id.tl_lane_5_0_bar, R.id.tl_lane_5_0_text),
+                Slot(R.id.tl_lane_5_1, R.id.tl_lane_5_1_bar, R.id.tl_lane_5_1_text),
+                Slot(R.id.tl_lane_5_2, R.id.tl_lane_5_2_bar, R.id.tl_lane_5_2_text),
+                Slot(R.id.tl_lane_5_3, R.id.tl_lane_5_3_bar, R.id.tl_lane_5_3_text),
             ),
         )
     }

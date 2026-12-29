@@ -26,6 +26,8 @@ data class WidgetEntry(
     val openable: Boolean,
     /** In local time: same wall-clock time in every zone. */
     val floating: Boolean = false,
+    /** Travel time shown before and after the event, in minutes. */
+    val travel: Int = 0,
 ) {
     /**
      * Day and times of a timed event seen from [zone]. All-day dates and
@@ -153,6 +155,7 @@ class WidgetSnapshot(
             location = if (o.isNull("location")) null else o.getString("location"),
             openable = o.optBoolean("openable", true),
             floating = o.optBoolean("floating", false),
+            travel = o.optInt("travel", 0),
         )
 
         private fun parse(json: JSONObject): WidgetSnapshot {

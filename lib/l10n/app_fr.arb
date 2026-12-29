@@ -625,5 +625,16 @@
   "openNavigationWeb": "Itinéraire sur OpenStreetMap",
   "noNavigationApp": "Aucune application de navigation installée (OsmAnd, Organic Maps…)",
   "showInMonth": "Afficher dans la vue Mois",
-  "showInMonthSubtitle": "Décocher pour une répétition très fréquente (ex. « Dodo ») : l'événement reste visible dans les vues Jour, Semaine et Agenda"
+  "showInMonthSubtitle": "Décocher pour une répétition très fréquente (ex. « Dodo ») : l'événement reste visible dans les vues Jour, Semaine et Agenda",
+  "travelTime": "Temps de trajet",
+  "travelTimeSubtitle": "Réservé avant et après l'événement, en plus pâle dans l'emploi du temps",
+  "travelMinutes": "Minutes de trajet (aller, puis retour)",
+  "travelBlock": "Trajet · {minutes} min",
+  "@travelBlock": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  }
 }

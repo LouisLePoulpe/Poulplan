@@ -1964,6 +1964,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Décocher pour une répétition très fréquente (ex. « Dodo ») : l\'événement reste visible dans les vues Jour, Semaine et Agenda'**
   String get showInMonthSubtitle;
+
+  /// No description provided for @travelTime.
+  ///
+  /// In fr, this message translates to:
+  /// **'Temps de trajet'**
+  String get travelTime;
+
+  /// No description provided for @travelTimeSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réservé avant et après l\'événement, en plus pâle dans l\'emploi du temps'**
+  String get travelTimeSubtitle;
+
+  /// No description provided for @travelMinutes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Minutes de trajet (aller, puis retour)'**
+  String get travelMinutes;
+
+  /// No description provided for @travelBlock.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trajet · {minutes} min'**
+  String travelBlock(int minutes);
 }
 
 class _AppLocalizationsDelegate

@@ -37,6 +37,9 @@ class Events extends Table {
 
   /// Shown in the month view (schema v7).
   BoolColumn get showInMonth => boolean().withDefault(const Constant(true))();
+
+  /// Travel time before and after the event, in minutes (schema v9).
+  IntColumn get travelMinutes => integer().withDefault(const Constant(0))();
   BoolColumn get busy => boolean().withDefault(const Constant(true))();
   BoolColumn get allDay => boolean().withDefault(const Constant(false))();
   IntColumn get startUtc => integer()();

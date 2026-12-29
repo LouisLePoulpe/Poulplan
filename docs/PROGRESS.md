@@ -1,6 +1,6 @@
 # Avancement
 
-Dernière mise à jour : 2026-11-04
+Dernière mise à jour : 2026-12-29
 
 | Jalon | État |
 |---|---|
@@ -210,6 +210,7 @@ Mini-plan : audit des licences → performances (gros volume) → accessibilité
 - Non testé : construction Flatpak, recette F-Droid réelle, lecteurs d'écran → `docs/RAPPORT_V1.md`.
 
 ## Journal
+- 2026-12-29 : 1.5.0 — demande de Louis : **temps de trajet** saisi à la main. Éditeur : case « Temps de trajet » + minutes (15 proposées) ; vues Jour et Semaine, widgets Journée Android et KDE : bloc de la couleur de l'événement, plus pâle, avant et après (« Trajet · 20 min » dès qu'il y a la place). Schéma v9 (`travel_minutes`), synchronisé, repris par la copie et « Revenir… ». Placement commun aux trois (3 cas de référence ajoutés : seul, trajet qui empiète sur un autre événement, coupé à minuit). Tests : 363 Dart, 6 Kotlin, 8 cas KDE ; captures (calendrier de démonstration) en clair et en sombre. Installée : PC (copie `poulplan-avant-1.5.0.db`, base v8 → v9, 185 événements, rien en attente, KDE sans erreur) et Pixel (versionCode 28 → 29). Non vu sur appareil : un vrai trajet dans les widgets. Limites : trajet coupé à minuit ; absent des vues Mois et Agenda et du widget « À venir ».
 - 2026-12-14 : 1.4.0 validée par Louis (« tout fonctionne ») et taguée, CI verte.
 - 2026-12-14 : 1.4.0 (« Revenir… », faite par une autre session) récupérée, vérifiée en local (analyse, 358 tests Dart, tests KDE, code généré à jour) et installée : PC (copie de la base `poulplan-avant-1.4.0.db`, migration v7 → v8, 145 événements, synchro sans attente) et Pixel (versionCode 27 → 28, démarrage sans erreur ni échec de synchro). Fonction pas encore essayée par Louis.
 - 2026-12-14 : 1.4.0 — « Revenir… » (demande de Louis : revenir plus tard pour un rendez-vous déjà honoré sans le déplacer, pour garder l'historique). Choix de Louis : **double-tap** sur l'événement (double-clic sur PC) → calendrier en vue mois (on peut changer de mois) → jour → la suite est créée ce jour-là à la même heure et durée, **titre numéroté** (« Garage (2) », « (3) »…), sans passer par l'éditeur : retour au calendrier sur ce jour (vue Jour si on était en Mois/Année/Agenda), on **glisse** l'événement pour changer l'heure ; barre « Annuler ». Aussi dans le menu (clic droit / appui long en Agenda) et le menu ⋮ de l'éditeur. **Onglet « Historique »** dans l'éditeur : les autres événements liés (à venir, puis passés), un tap les ouvre. Schéma v8 : colonne `thread_id` (id du premier événement de la chaîne), synchronisée (champ du JSON `data`, pas de migration Supabase). Reprend description, lieu, catégorie, couleur, rappels, heure locale ; pas les pièces jointes ; la suite d'une répétition est un événement simple. Conséquence : un tap simple sur un événement attend ~300 ms (délai du double-tap). Tests : domaine (numérotation, chaîne), repository (heure, mois suivants, journée entière, répétition, heure locale, suppression), interface (double-tap, annulation, menu de l'éditeur, onglet Historique), migration v1 → v8. **Non testé sur appareil.**

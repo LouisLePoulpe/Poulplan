@@ -20,12 +20,18 @@ void main() {
     DateTime at(int m, int d, int h, [int min = 0]) =>
         tz.TZDateTime(paris, 2026, m, d, h, min).toUtc();
     final created = DateTime.utc(2026);
-    CalendarEvent ev(String id, DateTime start, DateTime end) => CalendarEvent(
+    CalendarEvent ev(
+      String id,
+      DateTime start,
+      DateTime end, {
+      int travel = 0,
+    }) => CalendarEvent(
       id: id,
       title: id,
       start: start,
       end: end,
       timeZone: 'Europe/Paris',
+      travelMinutes: travel,
       createdAt: created,
       updatedAt: created,
     );
@@ -72,6 +78,30 @@ void main() {
         day: Day(2026, 3, 29),
         events: [ev('dst', at(3, 29, 1, 30), at(3, 29, 3, 30))],
       ),
+      (
+        name: 'travel time before and after, alone at full width',
+        day: Day(2026, 12, 10),
+        events: [
+          ev('medecin', at(12, 10, 14), at(12, 10, 15), travel: 20),
+          ev('apres', at(12, 10, 15, 20), at(12, 10, 16)),
+        ],
+      ),
+      (
+        name: 'travel time running into another event goes beside it',
+        day: Day(2026, 12, 10),
+        events: [
+          ev('reunion', at(12, 10, 13), at(12, 10, 13, 50)),
+          ev('medecin', at(12, 10, 14), at(12, 10, 15), travel: 20),
+        ],
+      ),
+      (
+        name: 'travel time cut at midnight, none where the event continues',
+        day: Day(2026, 12, 10),
+        events: [
+          ev('nuit', at(12, 9, 22), at(12, 10, 6), travel: 30),
+          ev('concert', at(12, 10, 20, 30), at(12, 10, 23, 45), travel: 45),
+        ],
+      ),
     ];
 
     final json = [
@@ -86,6 +116,7 @@ void main() {
                 'id': e.id,
                 'start': e.start.millisecondsSinceEpoch,
                 'end': e.end.millisecondsSinceEpoch,
+                if (e.travelMinutes > 0) 'travel': e.travelMinutes,
               },
           ],
           'expected': [
@@ -98,6 +129,8 @@ void main() {
                 'id': p.event.id,
                 'start': p.startMinute,
                 'end': p.endMinute,
+                'blockStart': p.blockStart,
+                'blockEnd': p.blockEnd,
                 'column': p.column,
                 'columns': p.columns,
               },

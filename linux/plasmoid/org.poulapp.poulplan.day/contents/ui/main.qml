@@ -111,7 +111,15 @@ PlasmoidItem {
     // Timed events with their column when they overlap.
     // Same placement as the app's day view (code/layout.js).
     function layoutTimed(list) {
-        return { items: DayLayout.layoutDay(list.filter(e => !e.allDay), todayKey) };
+        const items = DayLayout.layoutDay(list.filter(e => !e.allDay), todayKey);
+        const travels = [];
+        for (const i of items) {
+            const trip = (start, end, over) => travels.push({ entry: i.entry, start: start, end: end,
+                over: over, column: i.column, columns: i.columns });
+            if (i.blockStart < i.start) trip(i.blockStart, i.start, i.entry.start);
+            if (i.blockEnd > i.end) trip(i.end, i.blockEnd, i.entry.end + i.entry.travel * 60000);
+        }
+        return { items: items, travels: travels };
     }
 
     Timer {
@@ -276,6 +284,50 @@ PlasmoidItem {
                             height: 1
                             color: Kirigami.Theme.textColor
                             opacity: 0.15
+                        }
+                    }
+                }
+
+                // Travel time before and after the events: their colour, paler
+                // (EventStyle.travelTintAlpha in the app).
+                Repeater {
+                    model: full.timed.travels
+                    delegate: Rectangle {
+                        id: trip
+                        required property var modelData
+                        readonly property real columnWidth: (flick.width - full.gutter) / modelData.columns
+                        readonly property color eventColor: "#" + (modelData.entry.color >>> 0).toString(16).padStart(8, "0").slice(2)
+                        readonly property bool done: modelData.over <= Date.now()
+                        x: full.gutter + modelData.column * columnWidth
+                        y: modelData.start / 60 * full.hourHeight
+                        width: columnWidth - 2
+                        height: (modelData.end - modelData.start) / 60 * full.hourHeight
+                        radius: 6
+                        clip: true
+                        color: Qt.rgba(eventColor.r, eventColor.g, eventColor.b, done ? 0.06 : 0.11)
+                        Rectangle {
+                            width: 3
+                            height: parent.height
+                            radius: 1.5
+                            color: trip.eventColor
+                            opacity: trip.done ? 0.2 : 0.4
+                        }
+                        PlasmaComponents.Label {
+                            anchors.fill: parent
+                            anchors.leftMargin: 7
+                            anchors.rightMargin: 3
+                            // Too short: the block alone, never a cut line.
+                            visible: trip.height >= Kirigami.Units.gridUnit * 0.6
+                            text: "Trajet · " + trip.modelData.entry.travel + " min"
+                            verticalAlignment: Text.AlignVCenter
+                            elide: Text.ElideRight
+                            opacity: trip.done ? 0.5 : 0.75
+                            font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.open(trip.modelData.entry)
                         }
                     }
                 }

@@ -1,0 +1,1 @@
+Temps de trajet : cochez la case et indiquez les minutes, l'emploi du temps réserve ce temps avant et après l'événement, en plus pâle.

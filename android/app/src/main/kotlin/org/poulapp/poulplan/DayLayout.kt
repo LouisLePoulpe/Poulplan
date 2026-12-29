@@ -21,10 +21,13 @@ object DayLayout {
         val end: Int,
         val column: Int,
         val columns: Int,
+        /** [start] and [end] with the travel time, clipped to the day. */
+        val blockStart: Int = start,
+        val blockEnd: Int = end,
     )
 
     /** A timed event: instants in epoch milliseconds. */
-    data class Timed(val id: String, val start: Long, val end: Long)
+    data class Timed(val id: String, val start: Long, val end: Long, val travel: Int = 0)
 
     private fun wallMinutes(epochMilli: Long, zone: ZoneId) =
         Instant.ofEpochMilli(epochMilli).atZone(zone)
@@ -35,7 +38,7 @@ object DayLayout {
         zone: ZoneId,
         minMinutes: Int = 15,
     ): List<Slot> {
-        data class Item(val id: String, var start: Int, var end: Int)
+        data class Item(val id: String, val start: Int, val end: Int, val blockStart: Int, val blockEnd: Int)
 
         val items = mutableListOf<Item>()
         for (e in events) {
@@ -57,9 +60,12 @@ object DayLayout {
                 end = min(start + minMinutes, MINUTES_PER_DAY)
                 start = min(start, end - minMinutes)
             }
-            items.add(Item(e.id, start, end))
+            // No trip on the side where the event continues on another day.
+            val blockStart = if (firstDay == day) max(0, start - e.travel) else start
+            val blockEnd = if (localEnd.toLocalDate() == day) min(MINUTES_PER_DAY, end + e.travel) else end
+            items.add(Item(e.id, start, end, blockStart, blockEnd))
         }
-        items.sortWith(compareBy<Item>({ it.start }, { -it.end }, { it.id }))
+        items.sortWith(compareBy<Item>({ it.blockStart }, { -it.blockEnd }, { it.id }))
 
         val result = mutableListOf<Slot>()
         var cluster = mutableListOf<Pair<Item, Int>>()
@@ -67,22 +73,27 @@ object DayLayout {
         var clusterEnd = -1
         fun flush() {
             for ((item, column) in cluster) {
-                result.add(Slot(item.id, item.start, item.end, column, columnEnds.size))
+                result.add(
+                    Slot(
+                        item.id, item.start, item.end, column, columnEnds.size,
+                        item.blockStart, item.blockEnd,
+                    ),
+                )
             }
             cluster = mutableListOf()
             columnEnds.clear()
         }
         for (item in items) {
-            if (item.start >= clusterEnd) flush()
-            var column = columnEnds.indexOfFirst { it <= item.start }
+            if (item.blockStart >= clusterEnd) flush()
+            var column = columnEnds.indexOfFirst { it <= item.blockStart }
             if (column == -1) {
                 column = columnEnds.size
-                columnEnds.add(item.end)
+                columnEnds.add(item.blockEnd)
             } else {
-                columnEnds[column] = item.end
+                columnEnds[column] = item.blockEnd
             }
             cluster.add(item to column)
-            clusterEnd = max(clusterEnd, item.end)
+            clusterEnd = max(clusterEnd, item.blockEnd)
         }
         flush()
         return result

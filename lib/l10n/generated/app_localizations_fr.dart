@@ -1088,4 +1088,19 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get showInMonthSubtitle =>
       'Décocher pour une répétition très fréquente (ex. « Dodo ») : l\'événement reste visible dans les vues Jour, Semaine et Agenda';
+
+  @override
+  String get travelTime => 'Temps de trajet';
+
+  @override
+  String get travelTimeSubtitle =>
+      'Réservé avant et après l\'événement, en plus pâle dans l\'emploi du temps';
+
+  @override
+  String get travelMinutes => 'Minutes de trajet (aller, puis retour)';
+
+  @override
+  String travelBlock(int minutes) {
+    return 'Trajet · $minutes min';
+  }
 }

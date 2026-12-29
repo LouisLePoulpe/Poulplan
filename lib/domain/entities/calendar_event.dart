@@ -40,6 +40,7 @@ class CalendarEvent {
     this.videoLink,
     this.placePoint,
     this.showInMonth = true,
+    this.travelMinutes = 0,
     this.busy = true,
     this.allDay = false,
     required this.start,
@@ -72,6 +73,10 @@ class CalendarEvent {
 
   /// Shown in the month view (hidden there for busy everyday series).
   final bool showInMonth;
+
+  /// Travel time to plan before **and** after the event, in minutes (0:
+  /// none). Typed by the user; shown as paler blocks around timed events.
+  final int travelMinutes;
 
   /// Free/busy status: `true` means busy.
   final bool busy;
@@ -125,6 +130,7 @@ class CalendarEvent {
     String? Function()? videoLink,
     GeoPoint? Function()? placePoint,
     bool? showInMonth,
+    int? travelMinutes,
     bool? busy,
     bool? allDay,
     DateTime? start,
@@ -150,6 +156,7 @@ class CalendarEvent {
       videoLink: videoLink != null ? videoLink() : this.videoLink,
       placePoint: placePoint != null ? placePoint() : this.placePoint,
       showInMonth: showInMonth ?? this.showInMonth,
+      travelMinutes: travelMinutes ?? this.travelMinutes,
       busy: busy ?? this.busy,
       allDay: allDay ?? this.allDay,
       start: start ?? this.start,
@@ -182,6 +189,7 @@ class CalendarEvent {
       other.videoLink == videoLink &&
       other.placePoint == placePoint &&
       other.showInMonth == showInMonth &&
+      other.travelMinutes == travelMinutes &&
       other.busy == busy &&
       other.allDay == allDay &&
       other.start == start &&

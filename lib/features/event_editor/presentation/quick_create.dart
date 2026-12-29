@@ -39,6 +39,7 @@ Future<CalendarEvent> createFromDraft(WidgetRef ref, EventDraft draft) {
             ? null
             : draft.placePoint,
         showInMonth: draft.showInMonth,
+        travelMinutes: draft.allDay ? 0 : draft.travelMinutes,
         busy: draft.busy,
         allDay: draft.allDay,
         start: times.start,

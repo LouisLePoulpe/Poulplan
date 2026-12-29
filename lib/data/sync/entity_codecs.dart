@@ -104,6 +104,7 @@ class _EventCodec extends EntityCodec {
         'description': '',
         'busy': true,
         'showInMonth': true,
+        'travelMinutes': 0,
         'allDay': false,
         'startUtc': 0,
         'endUtc': 0,

@@ -20,6 +20,7 @@ class WidgetEntry {
     required this.location,
     required this.openable,
     this.floating = false,
+    this.travelMinutes = 0,
   });
 
   final String id;
@@ -45,6 +46,9 @@ class WidgetEntry {
   /// In local time: the widgets keep [time] when the device changes zone.
   final bool floating;
 
+  /// Travel time shown before and after it, in minutes (« Journée »).
+  final int travelMinutes;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'title': title,
@@ -58,6 +62,7 @@ class WidgetEntry {
     'location': location,
     'openable': openable,
     if (floating) 'floating': true,
+    if (travelMinutes > 0) 'travel': travelMinutes,
   };
 }
 
@@ -140,6 +145,7 @@ WidgetSnapshot buildWidgetSnapshot(
     location: e.location,
     openable: e.kind == EventKind.event,
     floating: e.isFloating,
+    travelMinutes: e.allDay ? 0 : e.travelMinutes,
   );
 
   final upcoming = <WidgetEntry>[];

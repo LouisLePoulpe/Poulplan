@@ -572,6 +572,18 @@ class $EventsTable extends Events with TableInfo<$EventsTable, EventRow> {
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _travelMinutesMeta = const VerificationMeta(
+    'travelMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> travelMinutes = GeneratedColumn<int>(
+    'travel_minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _busyMeta = const VerificationMeta('busy');
   @override
   late final GeneratedColumn<bool> busy = GeneratedColumn<bool>(
@@ -778,6 +790,7 @@ class $EventsTable extends Events with TableInfo<$EventsTable, EventRow> {
     latitude,
     longitude,
     showInMonth,
+    travelMinutes,
     busy,
     allDay,
     startUtc,
@@ -872,6 +885,15 @@ class $EventsTable extends Events with TableInfo<$EventsTable, EventRow> {
         showInMonth.isAcceptableOrUnknown(
           data['show_in_month']!,
           _showInMonthMeta,
+        ),
+      );
+    }
+    if (data.containsKey('travel_minutes')) {
+      context.handle(
+        _travelMinutesMeta,
+        travelMinutes.isAcceptableOrUnknown(
+          data['travel_minutes']!,
+          _travelMinutesMeta,
         ),
       );
     }
@@ -1045,6 +1067,10 @@ class $EventsTable extends Events with TableInfo<$EventsTable, EventRow> {
         DriftSqlType.bool,
         data['${effectivePrefix}show_in_month'],
       )!,
+      travelMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}travel_minutes'],
+      )!,
       busy: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}busy'],
@@ -1137,6 +1163,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
 
   /// Shown in the month view (schema v7).
   final bool showInMonth;
+
+  /// Travel time before and after the event, in minutes (schema v9).
+  final int travelMinutes;
   final bool busy;
   final bool allDay;
   final int startUtc;
@@ -1174,6 +1203,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
     this.latitude,
     this.longitude,
     required this.showInMonth,
+    required this.travelMinutes,
     required this.busy,
     required this.allDay,
     required this.startUtc,
@@ -1217,6 +1247,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
       map['longitude'] = Variable<double>(longitude);
     }
     map['show_in_month'] = Variable<bool>(showInMonth);
+    map['travel_minutes'] = Variable<int>(travelMinutes);
     map['busy'] = Variable<bool>(busy);
     map['all_day'] = Variable<bool>(allDay);
     map['start_utc'] = Variable<int>(startUtc);
@@ -1273,6 +1304,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
           ? const Value.absent()
           : Value(longitude),
       showInMonth: Value(showInMonth),
+      travelMinutes: Value(travelMinutes),
       busy: Value(busy),
       allDay: Value(allDay),
       startUtc: Value(startUtc),
@@ -1321,6 +1353,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
       latitude: serializer.fromJson<double?>(json['latitude']),
       longitude: serializer.fromJson<double?>(json['longitude']),
       showInMonth: serializer.fromJson<bool>(json['showInMonth']),
+      travelMinutes: serializer.fromJson<int>(json['travelMinutes']),
       busy: serializer.fromJson<bool>(json['busy']),
       allDay: serializer.fromJson<bool>(json['allDay']),
       startUtc: serializer.fromJson<int>(json['startUtc']),
@@ -1354,6 +1387,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
       'latitude': serializer.toJson<double?>(latitude),
       'longitude': serializer.toJson<double?>(longitude),
       'showInMonth': serializer.toJson<bool>(showInMonth),
+      'travelMinutes': serializer.toJson<int>(travelMinutes),
       'busy': serializer.toJson<bool>(busy),
       'allDay': serializer.toJson<bool>(allDay),
       'startUtc': serializer.toJson<int>(startUtc),
@@ -1385,6 +1419,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
     Value<double?> latitude = const Value.absent(),
     Value<double?> longitude = const Value.absent(),
     bool? showInMonth,
+    int? travelMinutes,
     bool? busy,
     bool? allDay,
     int? startUtc,
@@ -1413,6 +1448,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
     latitude: latitude.present ? latitude.value : this.latitude,
     longitude: longitude.present ? longitude.value : this.longitude,
     showInMonth: showInMonth ?? this.showInMonth,
+    travelMinutes: travelMinutes ?? this.travelMinutes,
     busy: busy ?? this.busy,
     allDay: allDay ?? this.allDay,
     startUtc: startUtc ?? this.startUtc,
@@ -1453,6 +1489,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
       showInMonth: data.showInMonth.present
           ? data.showInMonth.value
           : this.showInMonth,
+      travelMinutes: data.travelMinutes.present
+          ? data.travelMinutes.value
+          : this.travelMinutes,
       busy: data.busy.present ? data.busy.value : this.busy,
       allDay: data.allDay.present ? data.allDay.value : this.allDay,
       startUtc: data.startUtc.present ? data.startUtc.value : this.startUtc,
@@ -1494,6 +1533,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
           ..write('latitude: $latitude, ')
           ..write('longitude: $longitude, ')
           ..write('showInMonth: $showInMonth, ')
+          ..write('travelMinutes: $travelMinutes, ')
           ..write('busy: $busy, ')
           ..write('allDay: $allDay, ')
           ..write('startUtc: $startUtc, ')
@@ -1527,6 +1567,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
     latitude,
     longitude,
     showInMonth,
+    travelMinutes,
     busy,
     allDay,
     startUtc,
@@ -1559,6 +1600,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
           other.latitude == this.latitude &&
           other.longitude == this.longitude &&
           other.showInMonth == this.showInMonth &&
+          other.travelMinutes == this.travelMinutes &&
           other.busy == this.busy &&
           other.allDay == this.allDay &&
           other.startUtc == this.startUtc &&
@@ -1589,6 +1631,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
   final Value<double?> latitude;
   final Value<double?> longitude;
   final Value<bool> showInMonth;
+  final Value<int> travelMinutes;
   final Value<bool> busy;
   final Value<bool> allDay;
   final Value<int> startUtc;
@@ -1618,6 +1661,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
     this.latitude = const Value.absent(),
     this.longitude = const Value.absent(),
     this.showInMonth = const Value.absent(),
+    this.travelMinutes = const Value.absent(),
     this.busy = const Value.absent(),
     this.allDay = const Value.absent(),
     this.startUtc = const Value.absent(),
@@ -1648,6 +1692,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
     this.latitude = const Value.absent(),
     this.longitude = const Value.absent(),
     this.showInMonth = const Value.absent(),
+    this.travelMinutes = const Value.absent(),
     this.busy = const Value.absent(),
     this.allDay = const Value.absent(),
     required int startUtc,
@@ -1684,6 +1729,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
     Expression<double>? latitude,
     Expression<double>? longitude,
     Expression<bool>? showInMonth,
+    Expression<int>? travelMinutes,
     Expression<bool>? busy,
     Expression<bool>? allDay,
     Expression<int>? startUtc,
@@ -1714,6 +1760,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
       if (latitude != null) 'latitude': latitude,
       if (longitude != null) 'longitude': longitude,
       if (showInMonth != null) 'show_in_month': showInMonth,
+      if (travelMinutes != null) 'travel_minutes': travelMinutes,
       if (busy != null) 'busy': busy,
       if (allDay != null) 'all_day': allDay,
       if (startUtc != null) 'start_utc': startUtc,
@@ -1746,6 +1793,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
     Value<double?>? latitude,
     Value<double?>? longitude,
     Value<bool>? showInMonth,
+    Value<int>? travelMinutes,
     Value<bool>? busy,
     Value<bool>? allDay,
     Value<int>? startUtc,
@@ -1776,6 +1824,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
       showInMonth: showInMonth ?? this.showInMonth,
+      travelMinutes: travelMinutes ?? this.travelMinutes,
       busy: busy ?? this.busy,
       allDay: allDay ?? this.allDay,
       startUtc: startUtc ?? this.startUtc,
@@ -1829,6 +1878,9 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
     }
     if (showInMonth.present) {
       map['show_in_month'] = Variable<bool>(showInMonth.value);
+    }
+    if (travelMinutes.present) {
+      map['travel_minutes'] = Variable<int>(travelMinutes.value);
     }
     if (busy.present) {
       map['busy'] = Variable<bool>(busy.value);
@@ -1900,6 +1952,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
           ..write('latitude: $latitude, ')
           ..write('longitude: $longitude, ')
           ..write('showInMonth: $showInMonth, ')
+          ..write('travelMinutes: $travelMinutes, ')
           ..write('busy: $busy, ')
           ..write('allDay: $allDay, ')
           ..write('startUtc: $startUtc, ')
@@ -6747,6 +6800,7 @@ typedef $$EventsTableCreateCompanionBuilder = EventsCompanion Function({
   Value<double?> latitude,
   Value<double?> longitude,
   Value<bool> showInMonth,
+  Value<int> travelMinutes,
   Value<bool> busy,
   Value<bool> allDay,
   required int startUtc,
@@ -6777,6 +6831,7 @@ typedef $$EventsTableUpdateCompanionBuilder = EventsCompanion Function({
   Value<double?> latitude,
   Value<double?> longitude,
   Value<bool> showInMonth,
+  Value<int> travelMinutes,
   Value<bool> busy,
   Value<bool> allDay,
   Value<int> startUtc,
@@ -6870,6 +6925,11 @@ class $$EventsTableFilterComposer
 
   ColumnFilters<bool> get showInMonth => $composableBuilder(
     column: $table.showInMonth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get travelMinutes => $composableBuilder(
+    column: $table.travelMinutes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7036,6 +7096,11 @@ class $$EventsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get travelMinutes => $composableBuilder(
+    column: $table.travelMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get busy => $composableBuilder(
     column: $table.busy,
     builder: (column) => ColumnOrderings(column),
@@ -7185,6 +7250,11 @@ class $$EventsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get travelMinutes => $composableBuilder(
+    column: $table.travelMinutes,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<bool> get busy =>
       $composableBuilder(column: $table.busy, builder: (column) => column);
 
@@ -7306,6 +7376,7 @@ class $$EventsTableTableManager
                 Value<double?> latitude = const Value.absent(),
                 Value<double?> longitude = const Value.absent(),
                 Value<bool> showInMonth = const Value.absent(),
+                Value<int> travelMinutes = const Value.absent(),
                 Value<bool> busy = const Value.absent(),
                 Value<bool> allDay = const Value.absent(),
                 Value<int> startUtc = const Value.absent(),
@@ -7335,6 +7406,7 @@ class $$EventsTableTableManager
                 latitude: latitude,
                 longitude: longitude,
                 showInMonth: showInMonth,
+                travelMinutes: travelMinutes,
                 busy: busy,
                 allDay: allDay,
                 startUtc: startUtc,
@@ -7366,6 +7438,7 @@ class $$EventsTableTableManager
                 Value<double?> latitude = const Value.absent(),
                 Value<double?> longitude = const Value.absent(),
                 Value<bool> showInMonth = const Value.absent(),
+                Value<int> travelMinutes = const Value.absent(),
                 Value<bool> busy = const Value.absent(),
                 Value<bool> allDay = const Value.absent(),
                 required int startUtc,
@@ -7395,6 +7468,7 @@ class $$EventsTableTableManager
                 latitude: latitude,
                 longitude: longitude,
                 showInMonth: showInMonth,
+                travelMinutes: travelMinutes,
                 busy: busy,
                 allDay: allDay,
                 startUtc: startUtc,

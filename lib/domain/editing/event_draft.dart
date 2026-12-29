@@ -22,6 +22,7 @@ class EventDraft {
     this.videoLink,
     this.placePoint,
     this.showInMonth = true,
+    this.travelMinutes = 0,
     this.busy = true,
     this.allDay = false,
     required this.startDay,
@@ -77,6 +78,7 @@ class EventDraft {
       videoLink: event.videoLink,
       placePoint: event.placePoint,
       showInMonth: event.showInMonth,
+      travelMinutes: event.travelMinutes,
       busy: event.busy,
       allDay: event.allDay,
       startDay: Day.fromDateTime(event.start),
@@ -119,6 +121,9 @@ class EventDraft {
 
   /// See [CalendarEvent.showInMonth].
   bool showInMonth;
+
+  /// See [CalendarEvent.travelMinutes]; not used for all-day events.
+  int travelMinutes;
   bool busy;
   bool allDay;
   Day startDay;
@@ -181,6 +186,7 @@ class EventDraft {
       videoLink: () => _blankToNull(videoLink),
       placePoint: () => _blankToNull(location) == null ? null : placePoint,
       showInMonth: showInMonth,
+      travelMinutes: allDay ? 0 : travelMinutes,
       busy: busy,
       allDay: allDay,
       start: times.start,

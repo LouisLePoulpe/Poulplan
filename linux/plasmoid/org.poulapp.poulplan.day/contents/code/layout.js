@@ -11,8 +11,9 @@ function dayKey(date) {
     return date.getFullYear() + "-" + two(date.getMonth() + 1) + "-" + two(date.getDate());
 }
 
-// events: [{id, start, end}] (epoch ms); day: "yyyy-MM-dd".
-// Returns [{id, start, end, column, columns}] in wall-clock minutes.
+// events: [{id, start, end, travel?}] (epoch ms, travel in minutes); day: "yyyy-MM-dd".
+// Returns [{id, start, end, blockStart, blockEnd, column, columns}] in
+// wall-clock minutes; the block includes the travel time.
 function layoutDay(events, day, minMinutes) {
     if (minMinutes === undefined) minMinutes = 15;
     var items = [];
@@ -33,10 +34,15 @@ function layoutDay(events, day, minMinutes) {
             end = Math.min(start + minMinutes, MINUTES_PER_DAY);
             start = Math.min(start, end - minMinutes);
         }
-        items.push({ id: e.id, entry: e, start: start, end: end });
+        // No trip on the side where the event continues on another day.
+        var travel = e.travel || 0;
+        items.push({ id: e.id, entry: e, start: start, end: end,
+                     blockStart: firstDay === day ? Math.max(0, start - travel) : start,
+                     blockEnd: dayKey(localEnd) === day
+                         ? Math.min(MINUTES_PER_DAY, end + travel) : end });
     }
     items.sort(function (a, b) {
-        return a.start - b.start || b.end - a.end || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+        return a.blockStart - b.blockStart || b.blockEnd - a.blockEnd || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
     });
 
     var result = [];
@@ -47,26 +53,27 @@ function layoutDay(events, day, minMinutes) {
         for (var k = 0; k < cluster.length; k++) {
             var c = cluster[k];
             result.push({ id: c.item.id, entry: c.item.entry, start: c.item.start,
-                          end: c.item.end, column: c.column, columns: columnEnds.length });
+                          end: c.item.end, blockStart: c.item.blockStart,
+                          blockEnd: c.item.blockEnd, column: c.column, columns: columnEnds.length });
         }
         cluster = [];
         columnEnds = [];
     }
     for (var j = 0; j < items.length; j++) {
         var item = items[j];
-        if (item.start >= clusterEnd) flush();
+        if (item.blockStart >= clusterEnd) flush();
         var column = -1;
         for (var n = 0; n < columnEnds.length; n++) {
-            if (columnEnds[n] <= item.start) { column = n; break; }
+            if (columnEnds[n] <= item.blockStart) { column = n; break; }
         }
         if (column === -1) {
             column = columnEnds.length;
-            columnEnds.push(item.end);
+            columnEnds.push(item.blockEnd);
         } else {
-            columnEnds[column] = item.end;
+            columnEnds[column] = item.blockEnd;
         }
         cluster.push({ item: item, column: column });
-        clusterEnd = Math.max(clusterEnd, item.end);
+        clusterEnd = Math.max(clusterEnd, item.blockEnd);
     }
     flush();
     return result;

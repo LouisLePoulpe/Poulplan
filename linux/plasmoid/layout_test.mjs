@@ -15,7 +15,8 @@ for (const c of cases) {
   process.env.TZ = c.zone; // the widget reads times in the system zone
   const layoutDay = new Function(`${source}; return layoutDay;`)();
   const actual = layoutDay(c.events, c.day).map(
-    ({ id, start, end, column, columns }) => ({ id, start, end, column, columns }),
+    ({ id, start, end, blockStart, blockEnd, column, columns }) =>
+      ({ id, start, end, blockStart, blockEnd, column, columns }),
   );
   try {
     assert.deepEqual(actual, c.expected, c.name);

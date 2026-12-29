@@ -27,6 +27,7 @@ import 'recurrence_dialog.dart';
 import 'reminders_editor.dart';
 import 'recurrence_text.dart';
 import 'time_zone_picker.dart';
+import 'travel_time_editor.dart';
 
 /// Full editor. Edits [eventId] when given, else creates from [initial].
 class EventEditorPage extends ConsumerStatefulWidget {
@@ -443,6 +444,11 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
                 ),
               ],
             ),
+            if (!draft.allDay)
+              TravelTimeEditor(
+                minutes: draft.travelMinutes,
+                onChanged: (v) => setState(() => draft.travelMinutes = v),
+              ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               secondary: const Icon(Icons.calendar_view_month),

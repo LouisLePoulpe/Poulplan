@@ -1,0 +1,1 @@
+Travel time: tick the box and type the minutes, the schedule sets this time aside before and after the event, in a paler shade.

@@ -18,7 +18,9 @@ class DayLayoutTest {
             val events = c.getJSONArray("events").let { a ->
                 (0 until a.length()).map { j ->
                     val e = a.getJSONObject(j)
-                    DayLayout.Timed(e.getString("id"), e.getLong("start"), e.getLong("end"))
+                    DayLayout.Timed(
+                        e.getString("id"), e.getLong("start"), e.getLong("end"), e.optInt("travel", 0),
+                    )
                 }
             }
             val expected = c.getJSONArray("expected").let { a ->
@@ -27,6 +29,7 @@ class DayLayoutTest {
                     DayLayout.Slot(
                         e.getString("id"), e.getInt("start"), e.getInt("end"),
                         e.getInt("column"), e.getInt("columns"),
+                        e.getInt("blockStart"), e.getInt("blockEnd"),
                     )
                 }
             }

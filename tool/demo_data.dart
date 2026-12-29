@@ -44,6 +44,7 @@ Future<void> main(List<String> args) async {
     GeoPoint? point,
     String? rrule,
     bool allDay = false,
+    int travel = 0,
   }) async => (await events.create(
     title: title,
     categoryId: category,
@@ -52,6 +53,7 @@ Future<void> main(List<String> args) async {
     start: start,
     end: end,
     allDay: allDay,
+    travelMinutes: travel,
     timeZone: 'Europe/Paris',
     rrule: rrule,
   )).id;
@@ -87,6 +89,7 @@ Future<void> main(List<String> args) async {
     at(11, 10, 13, 30),
     category: personal,
     location: 'Bouchon des Filles',
+    travel: 30,
   );
   final dentist = await add(
     'Dentiste',
@@ -95,6 +98,7 @@ Future<void> main(List<String> args) async {
     category: health,
     location: 'Place Bellecour, Lyon',
     point: const GeoPoint(45.7577, 4.8324),
+    travel: 20,
   );
   await add(
     'Présentation client',
