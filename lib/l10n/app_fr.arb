@@ -636,5 +636,13 @@
         "type": "int"
       }
     }
+  },
+  "travelBlockShort": "{minutes} min",
+  "@travelBlockShort": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
   }
 }

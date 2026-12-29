@@ -19,9 +19,17 @@ abstract final class EventStyle {
   static const tintAlpha = 0.25;
   static const barWidth = 3.0;
 
-  /// Travel time around the event: same colour, paler.
+  /// Travel time around the event: same box, paler at both ends.
   static const travelTintAlpha = 0.11;
-  static const travelBarAlpha = 0.4;
+
+  /// Corners of a part of the box; square where it meets the next part.
+  static BorderRadius corners({
+    bool joinTop = false,
+    bool joinBottom = false,
+  }) => BorderRadius.vertical(
+    top: Radius.circular(joinTop ? 0 : radius),
+    bottom: Radius.circular(joinBottom ? 0 : radius),
+  );
   static const radius = 6.0;
 
   /// The « now » line, with a dot at its start.

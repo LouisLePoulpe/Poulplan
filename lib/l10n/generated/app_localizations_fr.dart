@@ -1103,4 +1103,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String travelBlock(int minutes) {
     return 'Trajet · $minutes min';
   }
+
+  @override
+  String travelBlockShort(int minutes) {
+    return '$minutes min';
+  }
 }

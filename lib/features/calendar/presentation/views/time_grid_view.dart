@@ -412,9 +412,9 @@ class _DayColumn extends ConsumerWidget {
                   ),
                 ),
                 for (final p in positioned)
-                  for (final (from, to) in [
-                    (p.blockStart, p.startMinute),
-                    (p.endMinute, p.blockEnd),
+                  for (final (from, to, before) in [
+                    (p.blockStart, p.startMinute, true),
+                    (p.endMinute, p.blockEnd, false),
                   ])
                     if (to > from)
                       Positioned(
@@ -424,6 +424,8 @@ class _DayColumn extends ConsumerWidget {
                         width: width / p.columns,
                         child: _TravelTile(
                           event: p.event,
+                          before: before,
+                          narrow: width / p.columns < 90,
                           height: (to - from) / 60 * _hourHeight,
                         ),
                       ),
@@ -437,6 +439,8 @@ class _DayColumn extends ConsumerWidget {
                       event: p.event,
                       day: day,
                       overlapping: overlapping.contains(p.event.id),
+                      joinTop: p.blockStart < p.startMinute,
+                      joinBottom: p.blockEnd > p.endMinute,
                       size: Size(
                         width / p.columns,
                         (p.endMinute - p.startMinute) / 60 * _hourHeight,
@@ -483,18 +487,29 @@ class _NowLine extends StatelessWidget {
   );
 }
 
-/// Travel time before or after an event: its colour, paler. Opens the event.
+/// Travel time [before] or after an event: the paler end of its box, with
+/// the same bar and no gap, so that both read as one activity.
 class _TravelTile extends ConsumerWidget {
-  const _TravelTile({required this.event, required this.height});
+  const _TravelTile({
+    required this.event,
+    required this.before,
+    required this.narrow,
+    required this.height,
+  });
 
   final CalendarEvent event;
+  final bool before;
+
+  /// The minutes alone: « Trajet · 2… » would hide them.
+  final bool narrow;
   final double height;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final color = eventColor(ref, context, event);
-    final text = AppLocalizations.of(context).travelBlock(event.travelMinutes);
+    final l10n = AppLocalizations.of(context);
+    final text = l10n.travelBlock(event.travelMinutes);
     return Semantics(
       label: '${event.title}, $text',
       excludeSemantics: true,
@@ -503,25 +518,28 @@ class _TravelTile extends ConsumerWidget {
         excludeFromSemantics: true,
         behavior: HitTestBehavior.opaque,
         onTap: () => openEvent(context, event),
+        onDoubleTap: () => createFollowUpOnPickedDay(context, ref, event),
+        onSecondaryTapUp: (details) =>
+            showEventMenu(context, ref, event, details.globalPosition),
         child: Container(
-          margin: const EdgeInsets.fromLTRB(1, 0, 2, 0),
+          margin: EdgeInsets.fromLTRB(1, before ? 1 : 0, 2, before ? 0 : 1),
           padding: const EdgeInsets.symmetric(horizontal: 4),
           alignment: Alignment.centerLeft,
           decoration: BoxDecoration(
             color: EventStyle.travelTint(color, theme.colorScheme.surface),
-            borderRadius: BorderRadius.circular(EventStyle.radius),
+            borderRadius: EventStyle.corners(
+              joinTop: !before,
+              joinBottom: before,
+            ),
             border: Border(
-              left: BorderSide(
-                color: color.withValues(alpha: EventStyle.travelBarAlpha),
-                width: EventStyle.barWidth,
-              ),
+              left: BorderSide(color: color, width: EventStyle.barWidth),
             ),
           ),
           // Under about 15 minutes, the block alone.
           child: height < 13
               ? null
               : Text(
-                  text,
+                  narrow ? l10n.travelBlockShort(event.travelMinutes) : text,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelSmall?.copyWith(
@@ -541,12 +559,18 @@ class _TimedEventTile extends ConsumerWidget {
     required this.day,
     required this.overlapping,
     required this.size,
+    this.joinTop = false,
+    this.joinBottom = false,
   });
 
   final CalendarEvent event;
   final Day day;
   final bool overlapping;
   final Size size;
+
+  /// Travel time right above or below: no gap nor rounded corner there.
+  final bool joinTop;
+  final bool joinBottom;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -556,13 +580,18 @@ class _TimedEventTile extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final time = formatEventTimeOnDay(event, day, toLocal);
     final narrow = size.width < 90;
+    // About 15 minutes: a smaller title rather than a cut one.
+    final tiny = size.height < 20;
 
-    Widget body() => Container(
-      margin: const EdgeInsets.fromLTRB(1, 1, 2, 1),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+    Widget body({bool joinTop = false, bool joinBottom = false}) => Container(
+      margin: EdgeInsets.fromLTRB(1, joinTop ? 0 : 1, 2, joinBottom ? 0 : 1),
+      padding: EdgeInsets.symmetric(horizontal: 4, vertical: tiny ? 0 : 2),
       decoration: BoxDecoration(
         color: EventStyle.tint(color, theme.colorScheme.surface),
-        borderRadius: BorderRadius.circular(EventStyle.radius),
+        borderRadius: EventStyle.corners(
+          joinTop: joinTop,
+          joinBottom: joinBottom,
+        ),
         border: Border(
           left: BorderSide(color: color, width: EventStyle.barWidth),
         ),
@@ -586,7 +615,7 @@ class _TimedEventTile extends ConsumerWidget {
                         overlapping
                             ? Icons.warning_amber_rounded
                             : eventIcon(event),
-                        size: 12,
+                        size: tiny ? 10 : 12,
                         semanticLabel: overlapping ? l10n.overlapWarning : null,
                       ),
                     ),
@@ -596,7 +625,12 @@ class _TimedEventTile extends ConsumerWidget {
                       // Narrow tile: one line, never a word cut in two.
                       maxLines: !narrow && size.height > 40 ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelMedium,
+                      style: tiny
+                          ? theme.textTheme.labelSmall?.copyWith(
+                              fontSize: 10,
+                              height: 1.1,
+                            )
+                          : theme.textTheme.labelMedium,
                     ),
                   ),
                 ],
@@ -633,7 +667,7 @@ class _TimedEventTile extends ConsumerWidget {
         child: EventDragSource(
           event: event,
           feedback: SizedBox.fromSize(size: size, child: body()),
-          child: body(),
+          child: body(joinTop: joinTop, joinBottom: joinBottom),
         ),
       ),
     );

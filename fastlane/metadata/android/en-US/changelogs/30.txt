@@ -1,0 +1,1 @@
+An event and its travel time are one block; titles of very short events are readable.

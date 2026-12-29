@@ -12,8 +12,8 @@
         "Id": "org.poulapp.poulplan.day",
         "License": "GPL-3.0-or-later",
         "Name": "Poulplan — Journée",
-        "Version": "1.5.0",
+        "Version": "1.5.1",
         "Website": "https://github.com/LouisLePoulpe/Poulplan"
     },
-    "X-Plasma-API-Minimum-Version": "6.0"
+    "X-Plasma-API-Minimum-Version": "6.2"
 }

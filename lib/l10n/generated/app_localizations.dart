@@ -1988,6 +1988,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Trajet · {minutes} min'**
   String travelBlock(int minutes);
+
+  /// No description provided for @travelBlockShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'{minutes} min'**
+  String travelBlockShort(int minutes);
 }
 
 class _AppLocalizationsDelegate

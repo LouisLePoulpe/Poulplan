@@ -100,6 +100,7 @@ Future<void> main(List<String> args) async {
     point: const GeoPoint(45.7577, 4.8324),
     travel: 20,
   );
+  await add('Appel', at(11, 12, 8, 15), at(11, 12, 8, 30), category: work);
   await add(
     'Présentation client',
     at(11, 12, 10),

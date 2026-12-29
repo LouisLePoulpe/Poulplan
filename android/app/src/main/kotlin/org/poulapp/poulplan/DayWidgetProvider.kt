@@ -199,6 +199,9 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
         val travel: Boolean = false,
         /** Over at that instant: shown fainter. */
         val over: Long = entry.end,
+        /** The box goes on right above or below (event and its travel time). */
+        val joinTop: Boolean = false,
+        val joinBottom: Boolean = false,
     ) {
         /** Title in the hour that shows the biggest part of it. */
         val titleHour: Int = (start / 60..min(23, (end - 1) / 60)).maxByOrNull { h ->
@@ -220,15 +223,25 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
             val column = min(slot.column, SLOTS - 1)
             val columns = min(SLOTS, slot.columns)
             buildList {
-                add(Placed(entry, slot.start, slot.end, column, columns))
+                add(
+                    Placed(
+                        entry, slot.start, slot.end, column, columns,
+                        joinTop = slot.blockStart < slot.start, joinBottom = slot.blockEnd > slot.end,
+                    ),
+                )
                 if (slot.blockStart < slot.start) {
-                    add(Placed(entry, slot.blockStart, slot.start, column, columns, true, entry.start))
+                    add(
+                        Placed(
+                            entry, slot.blockStart, slot.start, column, columns, true,
+                            entry.start, joinBottom = true,
+                        ),
+                    )
                 }
                 if (slot.blockEnd > slot.end) {
                     add(
                         Placed(
                             entry, slot.end, slot.blockEnd, column, columns, true,
-                            entry.end + entry.travel * 60_000L,
+                            entry.end + entry.travel * 60_000L, joinTop = true,
                         ),
                     )
                 }
@@ -258,9 +271,18 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
                 views.setViewVisibility(lane, View.GONE)
                 return@forEachIndexed
             }
-            // A small gap between two events that follow each other.
-            val top = (max(p.start, from) - from) * dpPerMinute + (if (p.start >= from) 1f else 0f)
-            val bottom = (min(p.end, to) - from) * dpPerMinute - (if (p.end <= to) 1f else 0f)
+            // One box over the hours and with its travel time; a small gap and
+            // rounded corners only at its real ends.
+            val openTop = p.start < from || p.joinTop
+            val openBottom = p.end > to || p.joinBottom
+            val top = (max(p.start, from) - from) * dpPerMinute + (if (openTop) 0f else 1f)
+            val bottom = (min(p.end, to) - from) * dpPerMinute - (if (openBottom) 0f else 1f)
+            val background = when {
+                openTop && openBottom -> R.drawable.widget_event_background_middle
+                openTop -> R.drawable.widget_event_background_bottom
+                openBottom -> R.drawable.widget_event_background_top
+                else -> R.drawable.widget_event_background
+            }
             views.setViewVisibility(lane, View.VISIBLE)
             views.setViewLayoutMargin(lane, RemoteViews.MARGIN_TOP, top, TypedValue.COMPLEX_UNIT_DIP)
             views.setViewLayoutHeight(lane, max(1f, bottom - top), TypedValue.COMPLEX_UNIT_DIP)
@@ -280,11 +302,9 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
                             p.travel -> if (finished) 0x0F else 0x1C
                             else -> if (finished) 0x1A else 0x40
                         }
-                        val barAlpha = when {
-                            p.travel -> if (finished) 0x33 else 0x66
-                            else -> if (finished) 0x80 else 0xFF
-                        }
+                        val barAlpha = if (finished) 0x80 else 0xFF
                         val tint = tintAlpha shl 24 or rgb
+                        views.setInt(slot.box, "setBackgroundResource", background)
                         views.setColorStateList(
                             slot.box, "setBackgroundTintList", ColorStateList.valueOf(tint),
                         )

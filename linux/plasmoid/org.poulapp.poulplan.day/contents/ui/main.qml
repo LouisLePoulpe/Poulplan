@@ -114,10 +114,10 @@ PlasmoidItem {
         const items = DayLayout.layoutDay(list.filter(e => !e.allDay), todayKey);
         const travels = [];
         for (const i of items) {
-            const trip = (start, end, over) => travels.push({ entry: i.entry, start: start, end: end,
-                over: over, column: i.column, columns: i.columns });
-            if (i.blockStart < i.start) trip(i.blockStart, i.start, i.entry.start);
-            if (i.blockEnd > i.end) trip(i.end, i.blockEnd, i.entry.end + i.entry.travel * 60000);
+            const trip = (start, end, over, before) => travels.push({ entry: i.entry, start: start, end: end,
+                over: over, before: before, column: i.column, columns: i.columns });
+            if (i.blockStart < i.start) trip(i.blockStart, i.start, i.entry.start, true);
+            if (i.blockEnd > i.end) trip(i.end, i.blockEnd, i.entry.end + i.entry.travel * 60000, false);
         }
         return { items: items, travels: travels };
     }
@@ -288,8 +288,8 @@ PlasmoidItem {
                     }
                 }
 
-                // Travel time before and after the events: their colour, paler
-                // (EventStyle.travelTintAlpha in the app).
+                // Travel time: the paler ends of the event's box, same bar and
+                // no gap, one activity (EventStyle.travelTintAlpha in the app).
                 Repeater {
                     model: full.timed.travels
                     delegate: Rectangle {
@@ -299,18 +299,20 @@ PlasmoidItem {
                         readonly property color eventColor: "#" + (modelData.entry.color >>> 0).toString(16).padStart(8, "0").slice(2)
                         readonly property bool done: modelData.over <= Date.now()
                         x: full.gutter + modelData.column * columnWidth
-                        y: modelData.start / 60 * full.hourHeight
+                        y: modelData.start / 60 * full.hourHeight + (modelData.before ? 1 : 0)
                         width: columnWidth - 2
-                        height: (modelData.end - modelData.start) / 60 * full.hourHeight
-                        radius: 6
+                        height: (modelData.end - modelData.start) / 60 * full.hourHeight - 1
+                        topLeftRadius: modelData.before ? 6 : 0
+                        topRightRadius: topLeftRadius
+                        bottomLeftRadius: modelData.before ? 0 : 6
+                        bottomRightRadius: bottomLeftRadius
                         clip: true
                         color: Qt.rgba(eventColor.r, eventColor.g, eventColor.b, done ? 0.06 : 0.11)
                         Rectangle {
                             width: 3
                             height: parent.height
-                            radius: 1.5
                             color: trip.eventColor
-                            opacity: trip.done ? 0.2 : 0.4
+                            opacity: trip.done ? 0.5 : 1
                         }
                         PlasmaComponents.Label {
                             anchors.fill: parent
@@ -348,16 +350,23 @@ PlasmoidItem {
                         readonly property int lines: Math.max(1, Math.floor((height - 4) / (Kirigami.Units.gridUnit * 0.95)))
                         readonly property bool tiny: height < Kirigami.Units.gridUnit * 1.1
                         x: full.gutter + modelData.column * columnWidth
-                        y: modelData.start / 60 * full.hourHeight + 1
+                        // Travel time right above or below: no gap nor corner.
+                        readonly property bool joinTop: modelData.blockStart < modelData.start
+                        readonly property bool joinBottom: modelData.blockEnd > modelData.end
+                        readonly property real slot: (modelData.end - modelData.start) / 60 * full.hourHeight
+                            - (joinTop ? 0 : 1) - (joinBottom ? 0 : 1)
+                        y: modelData.start / 60 * full.hourHeight + (joinTop ? 0 : 1)
                         width: columnWidth - 2
-                        height: Math.max(Kirigami.Units.gridUnit * 0.8, (modelData.end - modelData.start) / 60 * full.hourHeight - 2)
-                        radius: 6
+                        height: joinBottom ? slot : Math.max(Kirigami.Units.gridUnit * 0.8, slot)
+                        topLeftRadius: joinTop ? 0 : 6
+                        topRightRadius: topLeftRadius
+                        bottomLeftRadius: joinBottom ? 0 : 6
+                        bottomRightRadius: bottomLeftRadius
                         clip: true
                         color: Qt.rgba(eventColor.r, eventColor.g, eventColor.b, done ? 0.12 : 0.25)
                         Rectangle {
                             width: 3
                             height: parent.height
-                            radius: 1.5
                             color: tile.eventColor
                             opacity: tile.done ? 0.5 : 1
                         }

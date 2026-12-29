@@ -116,6 +116,27 @@ void main() {
     expect(after.top, closeTo(event.bottom, 1));
     expect(before.height, closeTo(event.height / 2, 1));
     expect(before.width, closeTo(event.width, 1));
+
+    // One box: no gap and the same bar from end to end.
+    Finder box(Finder text) => find
+        .ancestor(
+          of: text,
+          matching: find.byWidgetPredicate(
+            (w) => w is Container && w.decoration is BoxDecoration,
+          ),
+        )
+        .first;
+    Rect painted(Finder text) => tester.getRect(
+      find.descendant(of: box(text), matching: find.byType(DecoratedBox)).first,
+    );
+    final title = find.text('Médecin');
+    expect(painted(trips.first).bottom, painted(title).top);
+    expect(painted(trips.last).top, painted(title).bottom);
+    Border bar(Finder text) =>
+        ((tester.widget<Container>(box(text)).decoration! as BoxDecoration)
+                .border!
+            as Border);
+    expect(bar(trips.first).left, bar(title).left);
     await unmount(tester);
   });
 
