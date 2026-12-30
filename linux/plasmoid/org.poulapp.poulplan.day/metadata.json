@@ -7,12 +7,12 @@
             }
         ],
         "Category": "Date and Time",
-        "Description": "Événements du jour de Poulplan",
-        "Icon": "view-calendar-day",
+        "Description": "Ta journée heure par heure",
+        "Icon": "org.poulapp.poulplan",
         "Id": "org.poulapp.poulplan.day",
         "License": "GPL-3.0-or-later",
-        "Name": "Poulplan — Journée",
-        "Version": "1.5.1",
+        "Name": "PoulPlan — Journée",
+        "Version": "1.6.0",
         "Website": "https://github.com/LouisLePoulpe/Poulplan"
     },
     "X-Plasma-API-Minimum-Version": "6.2"

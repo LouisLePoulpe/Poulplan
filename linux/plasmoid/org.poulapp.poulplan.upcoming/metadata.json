@@ -7,13 +7,13 @@
             }
         ],
         "Category": "Date and Time",
-        "Description": "Prochains événements de Poulplan",
-        "Icon": "view-calendar-upcoming-events",
+        "Description": "Tes prochains événements, tâches et repas",
+        "Icon": "org.poulapp.poulplan",
         "Id": "org.poulapp.poulplan.upcoming",
         "License": "GPL-3.0-or-later",
-        "Name": "Poulplan — À venir",
-        "Version": "1.5.1",
+        "Name": "PoulPlan — À venir",
+        "Version": "1.6.0",
         "Website": "https://github.com/LouisLePoulpe/Poulplan"
     },
-    "X-Plasma-API-Minimum-Version": "6.0"
+    "X-Plasma-API-Minimum-Version": "6.2"
 }

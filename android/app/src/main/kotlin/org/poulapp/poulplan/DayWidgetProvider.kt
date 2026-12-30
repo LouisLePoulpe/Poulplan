@@ -383,9 +383,9 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
         /** Used when the launcher does not report the widget's height. */
         const val DEFAULT_HEIGHT_DP = 250f
         /** Padding (2 × 12 dp) + header row (36 dp + 6 dp). */
-        const val CHROME_DP = 4f + 63f + 6f
-        /** All-day chips row (22 dp + 4 dp). */
-        const val ALL_DAY_ROW_DP = 28f
+        const val CHROME_DP = 4f + 54f + 6f
+        /** All-day chips row (5 dp + 24 dp + 4 dp). */
+        const val ALL_DAY_ROW_DP = 33f
         val LANES = listOf(
             R.id.tl_lane_0 to listOf(
                 Slot(R.id.tl_lane_0_0, R.id.tl_lane_0_0_text),

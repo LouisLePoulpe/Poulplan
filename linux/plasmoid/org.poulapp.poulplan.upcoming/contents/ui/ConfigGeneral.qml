@@ -13,11 +13,6 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: "Commande de lancement :"
             placeholderText: "Automatique (~/.local/bin/poulplan ou Flatpak)"
         }
-        QQC2.Label {
-            text: "Version de développement : distrobox enter claude -- ~/dev/Poulplan/build/linux/x64/release/bundle/poulplan"
-            wrapMode: Text.Wrap
-            opacity: 0.7
-        }
         QQC2.SpinBox {
             id: maxEvents
             Kirigami.FormData.label: "Nombre d'événements :"

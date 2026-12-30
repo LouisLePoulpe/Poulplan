@@ -19,7 +19,6 @@ import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /** Current month with today highlighted and a dot per busy day. */
@@ -125,24 +124,13 @@ class MonthWidgetProvider : ClockAwareWidgetProvider() {
             textAlign = Paint.Align.CENTER
         }
         val pad = 9 * dp
-        // Header of the family: sky, waves, octopus, title in its font.
-        val waves = 45 * dp
-        val count = max(1, (width / (26 * dp)).roundToInt())
-        val wave = width.toFloat() / count
-        val header = Path().apply {
-            moveTo(0f, 0f)
-            lineTo(0f, waves)
-            for (i in 0 until count) {
-                arcTo(i * wave, waves - 8 * dp, (i + 1) * wave, waves + 8 * dp, 180f, -180f, false)
-            }
-            lineTo(width.toFloat(), 0f)
-            close()
-        }
+        // Header of the family: sky, a line, octopus, title in its font.
+        val line = 47 * dp
         canvas.save()
         canvas.clipPath(card)
         fill.color = context.themedColor(R.color.poul_widget_header, night)
-        canvas.drawPath(header, fill)
-        canvas.drawPath(header, edge)
+        canvas.drawRect(0f, 0f, width.toFloat(), line, fill)
+        canvas.drawLine(0f, line, width.toFloat(), line, edge)
         canvas.restore()
         canvas.drawPath(card, edge)
         val octopus = 38 * dp
@@ -153,7 +141,7 @@ class MonthWidgetProvider : ClockAwareWidgetProvider() {
             )
             draw(canvas)
         }
-        val titleHeight = waves + 12 * dp - pad
+        val titleHeight = line + 6 * dp - pad
         text.textAlign = Paint.Align.LEFT
         text.color = headerInk
         text.textSize = 19 * dp

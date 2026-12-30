@@ -1,217 +1,110 @@
 import QtQuick
 import QtQuick.Layouts
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
-import org.kde.plasma.components as PlasmaComponents
-import org.kde.plasma.extras as PlasmaExtras
-import org.kde.plasma.plasma5support as P5Support
-import org.kde.kirigami as Kirigami
 
-// Reads the snapshot exported by Poulplan (widget.json, see
-// lib/features/widgets/widget_exporter.dart) and lists the next events.
+import "poul"
+
+// « À venir »: the next events, tasks and meals of PoulPlan.
 PlasmoidItem {
     id: root
 
-    property var entries: []
-    readonly property string readCommand:
-        "cat \"$HOME/.local/share/org.poulapp.poulplan/widget.json\" 2>/dev/null"
-        + " || cat \"$HOME/.var/app/org.poulapp.poulplan/data/org.poulapp.poulplan/widget.json\""
+    readonly property var entries: plan.upcoming(Plasmoid.configuration.maxEvents || 10)
 
-    Plasmoid.icon: "view-calendar-upcoming-events"
-    toolTipMainText: "Poulplan"
+    Plasmoid.icon: "org.poulapp.poulplan"
+    Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
+    toolTipMainText: "PoulPlan — À venir"
     toolTipSubText: entries.length > 0
-        ? "Prochain : " + entries[0].title + " — " + whenText(entries[0])
-        : "Aucun événement à venir"
-
-    P5Support.DataSource {
-        id: executable
-        engine: "executable"
-        connectedSources: []
-        onNewData: (source, data) => {
-            if (source === root.readCommand) root.load(data["stdout"]);
-            disconnectSource(source);
-        }
-        function run(command) {
-            connectSource(command);
-        }
-    }
-
-    Timer {
-        interval: 60000
-        running: true
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: executable.run(root.readCommand)
-    }
-
-    function load(text) {
-        try {
-            const snapshot = JSON.parse(text);
-            const now = Date.now();
-            const today = dayKey(new Date());
-            entries = snapshot.upcoming.filter(e =>
-                e.allDay ? e.localDay >= today || endDayKey(e) > today : e.end > now
-            ).slice(0, Plasmoid.configuration.maxEvents);
-        } catch (error) {
-            entries = [];
-        }
-    }
-
-    function dayKey(date) {
-        const pad = n => (n < 10 ? "0" : "") + n;
-        return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
-    }
-
-    // All-day end: UTC midnight of the exclusive end date.
-    function endDayKey(entry) {
-        return new Date(entry.end).toISOString().slice(0, 10);
-    }
+        ? entries[0].title + " — " + whenText(entries[0]) : "Aucun événement à venir"
 
     function whenText(entry) {
-        const today = new Date();
-        const tomorrow = new Date(today.getTime() + 86400000);
-        let day;
-        if (entry.localDay === dayKey(today)) {
-            day = "Aujourd'hui";
-        } else if (entry.localDay === dayKey(tomorrow)) {
-            day = "Demain";
-        } else {
-            const parts = entry.localDay.split("-");
-            const date = new Date(parts[0], parts[1] - 1, parts[2]);
-            day = Qt.locale("fr_FR").toString(date, "ddd d MMM");
-        }
-        return entry.time ? day + " à " + entry.time : day + " · Journée";
+        return plan.dayLabel(entry.localDay) + " · " + (entry.label || entry.time || "Journée");
     }
 
-    // Asks the running Poulplan (it stays in the background) over D-Bus;
-    // starts it with the configured command when it is not running.
-    function action(name, args) {
-        const dbus = "gdbus call --session --dest org.poulapp.poulplan"
-            + " --object-path /org/poulapp/poulplan --method org.gtk.Actions.Activate"
-            + " widget-action \"[<'" + name + "'>]\" \"{}\"";
-        const command = Plasmoid.configuration.launchCommand;
-        const launch = command
-            ? command + args
-            : "{ test -x \"$HOME/.local/bin/poulplan\" && \"$HOME/.local/bin/poulplan\"" + args
-                + "; } || flatpak run org.poulapp.poulplan" + args;
-        executable.run(dbus + " >/dev/null 2>&1 || " + launch);
+    PlanData {
+        id: plan
+        launchCommand: Plasmoid.configuration.launchCommand || ""
     }
 
-    function open(entry) {
-        if (entry && entry.openable) {
-            action("event/" + entry.id, " --open-event=" + entry.id);
-        } else {
-            action("open", "");
-        }
+    compactRepresentation: PoulIcon {
+        app: "plan"
+        onClicked: root.expanded = !root.expanded
     }
 
-    function create() {
-        action("new", " --new-event");
-    }
+    fullRepresentation: PoulCard {
+        id: card
+        app: "plan"
+        suffix: "Plan"
+        subtitle: "À venir"
+        addLabel: "Nouvel événement"
+        openLabel: "Ouvrir PoulPlan"
+        dark: PoulTheme.dark
+        onAddClicked: plan.create()
+        onOpenClicked: plan.open(null)
 
-    compactRepresentation: Kirigami.Icon {
-        source: "view-calendar-upcoming-events"
-        MouseArea {
-            anchors.fill: parent
-            onClicked: root.expanded = !root.expanded
-        }
-    }
+        Layout.minimumWidth: 240 * unit
+        Layout.preferredWidth: 340 * unit
+        Layout.minimumHeight: 130 * unit
+        Layout.preferredHeight: (74 + Math.max(1, Math.min(8, root.entries.length)) * 52) * unit
+        Layout.maximumHeight: 1000 * unit
 
-    fullRepresentation: ColumnLayout {
-        readonly property real rowHeight: Kirigami.Units.gridUnit * 2.6
-        // The popup takes the size of its content (header + rows), the list
-        // scrolls beyond, and nothing is drawn outside of it.
-        Layout.minimumWidth: Kirigami.Units.gridUnit * 14
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 20
-        Layout.minimumHeight: Kirigami.Units.gridUnit * 6
-        Layout.preferredHeight: heading.implicitHeight + Kirigami.Units.largeSpacing * 2
-            + Math.max(1, Math.min(root.entries.length, Plasmoid.configuration.maxEvents)) * rowHeight
-        Layout.maximumHeight: Kirigami.Units.gridUnit * 40
-        spacing: Kirigami.Units.smallSpacing
-        clip: true
-
-        RowLayout {
-            id: heading
-            Layout.fillWidth: true
-            PlasmaExtras.Heading {
-                level: 4
-                text: "À venir"
-                Layout.fillWidth: true
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: root.open(null)
-                }
-            }
-            // Pushes the buttons to the top right corner.
-            Item {
-                Layout.fillWidth: true
-            }
-            PlasmaComponents.ToolButton {
-                Layout.alignment: Qt.AlignRight | Qt.AlignTop
-                icon.name: "org.poulapp.poulplan"
-                text: "Ouvrir Poulplan"
-                display: PlasmaComponents.AbstractButton.IconOnly
-                PlasmaComponents.ToolTip.text: text
-                PlasmaComponents.ToolTip.visible: hovered
-                onClicked: root.open(null)
-            }
-            PlasmaComponents.ToolButton {
-                Layout.alignment: Qt.AlignRight | Qt.AlignTop
-                icon.name: "list-add"
-                text: "Nouvel événement"
-                display: PlasmaComponents.AbstractButton.IconOnly
-                PlasmaComponents.ToolTip.text: text
-                PlasmaComponents.ToolTip.visible: hovered
-                onClicked: root.create()
-            }
-        }
-
-        PlasmaComponents.Label {
+        PoulText {
+            anchors.centerIn: parent
             visible: root.entries.length === 0
             text: "Aucun événement à venir"
-            opacity: 0.7
+            color: card.tones.dim
+            size: 14 * card.unit
+            weight: 650
         }
 
-        PlasmaComponents.ScrollView {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            visible: root.entries.length > 0
-
-            ListView {
-                id: list
-                clip: true
-                model: root.entries
-                delegate: PlasmaComponents.ItemDelegate {
-                    required property var modelData
-                    width: ListView.view.width
-                    height: rowHeight
-                    onClicked: root.open(modelData)
-                    contentItem: RowLayout {
-                        spacing: Kirigami.Units.smallSpacing
-                        Rectangle {
-                            Layout.preferredWidth: 4
-                            Layout.fillHeight: true
-                            radius: 2
-                            // Exported as an ARGB integer.
-                            color: "#" + (modelData.color >>> 0).toString(16).padStart(8, "0").slice(2)
-                        }
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 0
-                            PlasmaComponents.Label {
-                                text: modelData.title
-                                elide: Text.ElideRight
-                                Layout.fillWidth: true
-                            }
-                            PlasmaComponents.Label {
-                                text: root.whenText(modelData)
-                                    + (modelData.location ? " · " + modelData.location : "")
-                                elide: Text.ElideRight
-                                opacity: 0.7
-                                font.pointSize: Kirigami.Theme.smallFont.pointSize
-                                Layout.fillWidth: true
-                            }
-                        }
+        PoulScrollBar {
+            list: list
+            tones: card.tones
+            unit: card.unit
+        }
+        ListView {
+            id: list
+            anchors.fill: parent
+            clip: true
+            spacing: 6 * card.unit
+            boundsBehavior: Flickable.StopAtBounds
+            model: root.entries
+            delegate: EventBox {
+                id: row
+                required property var modelData
+                tones: card.tones
+                unit: card.unit
+                tint: card.tones.solid(modelData.color)
+                width: ListView.view.width
+                height: 46 * card.unit
+                onClicked: plan.open(modelData)
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: 11 * card.unit
+                    width: parent.width - (source.visible ? 48 : 20) * card.unit
+                    PoulText {
+                        width: parent.width
+                        text: row.modelData.title
+                        color: card.tones.text
+                        size: 14 * card.unit
+                        weight: 750
                     }
+                    PoulText {
+                        width: parent.width
+                        text: root.whenText(row.modelData)
+                            + (row.modelData.location ? " · " + row.modelData.location : "")
+                        color: card.tones.text
+                        size: 12 * card.unit
+                        weight: 550
+                    }
+                }
+                PoulpeImage {
+                    id: source
+                    app: row.modelData.from || ""
+                    anchors.right: parent.right
+                    anchors.rightMargin: 9 * card.unit
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 26 * card.unit
                 }
             }
         }
