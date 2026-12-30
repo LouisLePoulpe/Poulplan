@@ -10,7 +10,7 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
-  String get appTitle => 'Poulplan';
+  String get appTitle => 'PoulPlan';
 
   @override
   String get today => 'Aujourd\'hui';
@@ -44,7 +44,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get aboutDescription =>
-      'Calendrier personnel de l\'écosystème Poulapp. Libre (GPL-3.0), utilisable sans compte ni connexion.';
+      'Calendrier personnel de l\'écosystème PoulApp. Libre (GPL-3.0), utilisable sans compte ni connexion.';
 
   @override
   String get aboutLicenses => 'Licences des composants';
@@ -87,6 +87,17 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String agendaFrom(String day) {
     return 'À partir du $day';
+  }
+
+  @override
+  String eventCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rendez-vous',
+      zero: 'Rien de prévu',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -418,10 +429,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get errorInvalidYear => 'Année invalide';
 
   @override
-  String get cloud => 'Cloud Poulapp';
+  String get cloud => 'Cloud PoulApp';
 
   @override
-  String get account => 'Compte Poulapp';
+  String get account => 'Compte PoulApp';
 
   @override
   String get accountSubtitle =>
@@ -429,11 +440,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cloudNotConfigured =>
-      'Cette version de Poulplan n\'est pas reliée au cloud Poulapp. Toutes vos données restent sur cet appareil.';
+      'Cette version de PoulPlan n\'est pas reliée au cloud PoulApp. Toutes vos données restent sur cet appareil.';
 
   @override
   String get signInExplanation =>
-      'Connectez-vous pour synchroniser votre calendrier entre vos appareils. Sans compte, Poulplan fonctionne entièrement sur cet appareil.';
+      'Connectez-vous pour synchroniser votre calendrier entre vos appareils. Sans compte, PoulPlan fonctionne entièrement sur cet appareil.';
 
   @override
   String get fieldEmail => 'Adresse e-mail';
@@ -445,7 +456,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get signIn => 'Se connecter';
 
   @override
-  String get signInNoAccess => 'Ce compte n\'a pas accès à Poulplan.';
+  String get signInNoAccess => 'Ce compte n\'a pas accès à PoulPlan.';
 
   @override
   String get signInWrongCredentials => 'Adresse ou mot de passe incorrect.';
@@ -455,7 +466,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Connexion impossible. Vérifiez le réseau et réessayez.';
 
   @override
-  String get signedInPoulapp => 'Connecté au cloud Poulapp';
+  String get signedInPoulapp => 'Connecté au cloud PoulApp';
 
   @override
   String get syncInProgress => 'Synchronisation…';
@@ -592,17 +603,17 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsRunInBackgroundSubtitle =>
-      'Fermer la fenêtre garde Poulplan actif pour les rappels';
+      'Fermer la fenêtre garde PoulPlan actif pour les rappels';
 
   @override
   String get settingsAutostart => 'Lancer à l\'ouverture de session';
 
   @override
   String get settingsAutostartSubtitle =>
-      'Poulplan démarre sans fenêtre pour afficher les rappels';
+      'PoulPlan démarre sans fenêtre pour afficher les rappels';
 
   @override
-  String get quitApp => 'Quitter Poulplan';
+  String get quitApp => 'Quitter PoulPlan';
 
   @override
   String get quitAppSubtitle =>
@@ -644,7 +655,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get backupCloudAuto => 'Aussi dans le cloud Poulapp';
+  String get backupCloudAuto => 'Aussi dans le cloud PoulApp';
 
   @override
   String backupCloudAutoSubtitle(int count) {
@@ -701,7 +712,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get backupInvalid =>
-      'Ce fichier n\'est pas une sauvegarde Poulplan valide';
+      'Ce fichier n\'est pas une sauvegarde PoulPlan valide';
 
   @override
   String operationFailed(String error) {
@@ -768,6 +779,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get attachmentInCloud => 'Dans le cloud';
 
   @override
+  String get attachmentElsewhere => 'Sur l\'appareil où il a été ajouté';
+
+  @override
   String get attachmentKept => 'Gardée sur cet appareil';
 
   @override
@@ -788,7 +802,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recurrenceNoEnd => 'Sans fin';
 
   @override
-  String get lockTitle => 'Poulplan est verrouillé';
+  String get lockTitle => 'PoulPlan est verrouillé';
 
   @override
   String get lockEnterPin => 'Code';
@@ -809,7 +823,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Empreinte, visage ou verrouillage de l\'appareil';
 
   @override
-  String get lockBiometricReason => 'Déverrouiller Poulplan';
+  String get lockBiometricReason => 'Déverrouiller PoulPlan';
 
   @override
   String get securitySection => 'Sécurité';
@@ -876,7 +890,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get storageFree => 'Espace libre sur l\'appareil';
 
   @override
-  String get storageTotal => 'Total utilisé par Poulplan';
+  String get storageTotal => 'Total utilisé par PoulPlan';
 
   @override
   String get storageFreeAttachments =>
@@ -902,7 +916,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String storageLow(String size) {
-    return 'Espace presque plein : Poulplan peut libérer $size';
+    return 'Espace presque plein : PoulPlan peut libérer $size';
   }
 
   @override

@@ -113,7 +113,7 @@ class WidgetExporter {
     EventKind.schoolHoliday => 0xFF78909C,
     EventKind.birthday => 0xFFD81B60,
     EventKind.event =>
-      e.color ?? categories[e.categoryId] ?? BrandColors.brown.toARGB32(),
+      e.color ?? categories[e.categoryId] ?? EventStyle.defaultColor.toARGB32(),
   };
 
   Future<void> _export() async {

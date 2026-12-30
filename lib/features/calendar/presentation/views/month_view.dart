@@ -290,7 +290,7 @@ class _DayCell extends ConsumerWidget {
                             alignment: Alignment.center,
                             decoration: isToday
                                 ? BoxDecoration(
-                                    color: scheme.primary,
+                                    color: scheme.secondaryContainer,
                                     shape: BoxShape.circle,
                                   )
                                 : null,
@@ -298,7 +298,7 @@ class _DayCell extends ConsumerWidget {
                               '${day.day}',
                               style: theme.textTheme.labelMedium?.copyWith(
                                 color: isToday
-                                    ? scheme.onPrimary
+                                    ? scheme.onSecondaryContainer
                                     : inMonth
                                     ? scheme.onSurface
                                     // Dimmed, but readable (WCAG AA).
@@ -415,14 +415,12 @@ class _ChipBody extends StatelessWidget {
             ? color
             : EventStyle.tint(color, Theme.of(context).colorScheme.surface),
         borderRadius: BorderRadius.horizontal(
-          left: Radius.circular(continuesBefore ? 0 : EventStyle.radius),
-          right: Radius.circular(continuesAfter ? 0 : EventStyle.radius),
+          left: Radius.circular(continuesBefore ? 0 : EventStyle.smallRadius),
+          right: Radius.circular(continuesAfter ? 0 : EventStyle.smallRadius),
         ),
         border: event.allDay || continuesBefore
             ? null
-            : Border(
-                left: BorderSide(color: color, width: EventStyle.barWidth),
-              ),
+            : EventStyle.outline(color, width: 1),
       ),
       child: Row(
         children: [

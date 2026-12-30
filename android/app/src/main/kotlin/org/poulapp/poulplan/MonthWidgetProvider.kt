@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
@@ -18,6 +19,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /** Current month with today highlighted and a dot per busy day. */
@@ -74,6 +76,13 @@ class MonthWidgetProvider : ClockAwareWidgetProvider() {
         manager.updateAppWidget(id, views)
     }
 
+    /** Fredoka, shipped with the app's screens; the system's font without it. */
+    private fun familyFont(context: Context): Typeface = runCatching {
+        Typeface.Builder(
+            context.assets, "flutter_assets/packages/poul_commun/fonts/Fredoka.ttf",
+        ).setFontVariationSettings("'wght' 600").build()
+    }.getOrNull() ?: Typeface.DEFAULT_BOLD
+
     private fun drawMonth(
         context: Context,
         night: Boolean,
@@ -82,14 +91,27 @@ class MonthWidgetProvider : ClockAwareWidgetProvider() {
         dp: Float,
         snapshot: WidgetSnapshot?,
     ): Bitmap {
-        val textColor = context.themedColor(R.color.widget_text, night)
-        val dimColor = context.themedColor(R.color.widget_text_dim, night)
-        val accentColor = context.themedColor(R.color.widget_accent, night)
-        val buttonText = context.themedColor(R.color.widget_button_text, night)
+        val textColor = context.themedColor(R.color.poul_widget_text, night)
+        val dimColor = context.themedColor(R.color.poul_widget_dim, night)
+        val accentColor = context.themedColor(R.color.poul_widget_button, night)
+        val buttonText = context.themedColor(R.color.poul_widget_navy, night)
+        val edgeColor = context.themedColor(R.color.poul_widget_edge, night)
+        val headerInk = context.themedColor(R.color.poul_widget_header_ink, night)
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val background = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.themedColor(R.color.widget_background, night) }
-        canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), 16 * dp, 16 * dp, background)
+        val card = Path().apply {
+            addRoundRect(
+                dp, dp, width - dp, height - dp, 23 * dp, 23 * dp, Path.Direction.CW,
+            )
+        }
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+        val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = edgeColor
+            style = Paint.Style.STROKE
+            strokeWidth = 2 * dp
+        }
+        fill.color = context.themedColor(R.color.poul_widget_background, night)
+        canvas.drawPath(card, fill)
 
         val today = LocalDate.now()
         val first = today.withDayOfMonth(1)
@@ -102,13 +124,44 @@ class MonthWidgetProvider : ClockAwareWidgetProvider() {
             color = textColor
             textAlign = Paint.Align.CENTER
         }
-        val pad = 8 * dp
-        val titleHeight = 28 * dp
-        text.textSize = 16 * dp
-        text.typeface = Typeface.DEFAULT_BOLD
+        val pad = 9 * dp
+        // Header of the family: sky, waves, octopus, title in its font.
+        val waves = 45 * dp
+        val count = max(1, (width / (26 * dp)).roundToInt())
+        val wave = width.toFloat() / count
+        val header = Path().apply {
+            moveTo(0f, 0f)
+            lineTo(0f, waves)
+            for (i in 0 until count) {
+                arcTo(i * wave, waves - 8 * dp, (i + 1) * wave, waves + 8 * dp, 180f, -180f, false)
+            }
+            lineTo(width.toFloat(), 0f)
+            close()
+        }
+        canvas.save()
+        canvas.clipPath(card)
+        fill.color = context.themedColor(R.color.poul_widget_header, night)
+        canvas.drawPath(header, fill)
+        canvas.drawPath(header, edge)
+        canvas.restore()
+        canvas.drawPath(card, edge)
+        val octopus = 38 * dp
+        context.getDrawable(R.drawable.poulpe)?.apply {
+            setBounds(
+                (pad + 2 * dp).toInt(), (5 * dp).toInt(),
+                (pad + 2 * dp + octopus).toInt(), (5 * dp + octopus).toInt(),
+            )
+            draw(canvas)
+        }
+        val titleHeight = waves + 12 * dp - pad
+        text.textAlign = Paint.Align.LEFT
+        text.color = headerInk
+        text.textSize = 19 * dp
+        text.typeface = familyFont(context)
         val title = today.format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.FRENCH))
             .replaceFirstChar { it.titlecase(Locale.FRENCH) }
-        canvas.drawText(title, width / 2f, pad + 16 * dp, text)
+        canvas.drawText(title, pad + octopus + 12 * dp, 31 * dp, text)
+        text.textAlign = Paint.Align.CENTER
 
         val headerHeight = 18 * dp
         val cellWidth = (width - 2 * pad) / 7f

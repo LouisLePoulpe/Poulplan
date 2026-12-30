@@ -50,7 +50,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Poulplan est verrouillé'), findsOneWidget);
+    expect(find.text('PoulPlan est verrouillé'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '1111');
     await tester.tap(find.text('Déverrouiller'));
@@ -60,7 +60,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '2468');
     await tester.tap(find.text('Déverrouiller'));
     await tester.pumpAndSettle();
-    expect(find.text('Poulplan est verrouillé'), findsNothing);
+    expect(find.text('PoulPlan est verrouillé'), findsNothing);
     expect(find.text('Toussaint'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());

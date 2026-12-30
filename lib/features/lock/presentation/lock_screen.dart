@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:poul_commun/poul_commun.dart';
 
 import '../../../core/input/digits_formatter.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -67,11 +68,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Image.asset(
-                    'assets/branding/poulplan-logo.png',
-                    width: 96,
-                    height: 96,
-                  ),
+                  const Poulpe(PoulApp.plan, size: 112),
                   const SizedBox(height: 16),
                   Text(l10n.lockTitle, style: theme.textTheme.titleLarge),
                   const SizedBox(height: 24),

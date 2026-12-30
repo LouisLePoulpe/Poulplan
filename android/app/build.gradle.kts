@@ -4,7 +4,15 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// `ORG_GRADLE_PROJECT_essai=1 flutter build apk …`: a copy to try next to the
+// real app, with its own data.
+val trial = providers.gradleProperty("essai").isPresent
+
 android {
+    buildFeatures {
+        resValues = true
+    }
+
     namespace = "org.poulapp.poulplan"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
@@ -34,6 +42,8 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        resValue("string", "app_name", if (trial) "PoulPlan essai" else "PoulPlan")
+        if (trial) applicationIdSuffix = ".essai"
     }
 
     buildTypes {

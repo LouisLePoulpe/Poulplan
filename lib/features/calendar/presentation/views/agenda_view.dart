@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:poul_commun/poul_commun.dart';
 
 import '../../../../core/format/formatters.dart';
 import '../../../../domain/calendar/day.dart';
@@ -98,11 +99,24 @@ class _DayHeader extends ConsumerWidget {
       },
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-        child: Text(
-          formatDayLong(context, day),
-          style: theme.textTheme.titleSmall?.copyWith(
-            color: isToday ? theme.colorScheme.primary : null,
-            fontWeight: isToday ? FontWeight.bold : null,
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Container(
+            padding: isToday
+                ? const EdgeInsets.symmetric(horizontal: 12, vertical: 3)
+                : EdgeInsets.zero,
+            decoration: isToday
+                ? const ShapeDecoration(
+                    color: PoulColors.yellow,
+                    shape: StadiumBorder(),
+                  )
+                : null,
+            child: Text(
+              formatDayLong(context, day),
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: isToday ? PoulColors.navy : null,
+              ),
+            ),
           ),
         ),
       ),
@@ -132,43 +146,32 @@ class _AgendaTile extends ConsumerWidget {
       onDoubleTap: () => createFollowUpOnPickedDay(context, ref, event),
       onSecondaryTapUp: (details) =>
           showEventMenu(context, ref, event, details.globalPosition),
-      child: ListTile(
-        dense: true,
-        leading: Container(
-          width: 6,
-          height: 36,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(3),
-          ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: PoulRow(
+          title: event.title,
+          subtitle: [time, ?event.location].join(' · '),
+          subject: color,
+          leading: eventIcon(event) == null
+              ? null
+              : Icon(eventIcon(event), size: 22),
+          trailing: overlapping
+              ? Tooltip(
+                  message: l10n.overlapWarning,
+                  child: const Icon(Icons.warning_amber_rounded),
+                )
+              : null,
+          onTap: () => openEvent(context, event),
+          onLongPress: () {
+            final box = context.findRenderObject()! as RenderBox;
+            showEventMenu(
+              context,
+              ref,
+              event,
+              box.localToGlobal(box.size.center(Offset.zero)),
+            );
+          },
         ),
-        title: Row(
-          children: [
-            if (eventIcon(event) != null)
-              Padding(
-                padding: const EdgeInsets.only(right: 4),
-                child: Icon(eventIcon(event), size: 16),
-              ),
-            Flexible(child: Text(event.title)),
-          ],
-        ),
-        subtitle: Text([time, ?event.location].join(' · ')),
-        trailing: overlapping
-            ? Tooltip(
-                message: l10n.overlapWarning,
-                child: const Icon(Icons.warning_amber_rounded),
-              )
-            : null,
-        onTap: () => openEvent(context, event),
-        onLongPress: () {
-          final box = context.findRenderObject()! as RenderBox;
-          showEventMenu(
-            context,
-            ref,
-            event,
-            box.localToGlobal(box.size.center(Offset.zero)),
-          );
-        },
       ),
     );
   }

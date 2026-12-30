@@ -433,14 +433,19 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
               children: [
                 const Icon(Icons.event_busy_outlined),
                 const SizedBox(width: 16),
-                SegmentedButton<bool>(
-                  segments: [
-                    ButtonSegment(value: true, label: Text(l10n.busy)),
-                    ButtonSegment(value: false, label: Text(l10n.free)),
-                  ],
-                  selected: {draft.busy},
-                  onSelectionChanged: (s) =>
-                      setState(() => draft.busy = s.single),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SegmentedButton<bool>(
+                      segments: [
+                        ButtonSegment(value: true, label: Text(l10n.busy)),
+                        ButtonSegment(value: false, label: Text(l10n.free)),
+                      ],
+                      selected: {draft.busy},
+                      onSelectionChanged: (s) =>
+                          setState(() => draft.busy = s.single),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -545,7 +550,10 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
               ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: FilledButton(onPressed: _save, child: Text(l10n.save)),
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.3,
+                child: FilledButton(onPressed: _save, child: Text(l10n.save)),
+              ),
             ),
           ],
         ),

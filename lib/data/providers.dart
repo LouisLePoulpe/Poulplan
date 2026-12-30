@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:poul_commun/poul_commun.dart' show PoulAccount;
 import 'package:path/path.dart' as p;
 
 import '../domain/entities/attachment.dart';
@@ -116,3 +117,6 @@ final savedFilterRepositoryProvider = Provider(
 final savedFiltersProvider = StreamProvider<List<SavedFilter>>(
   (ref) => ref.watch(savedFilterRepositoryProvider).watchAll(),
 );
+
+/// The PoulApp account; null when this build has no common server.
+final accountProvider = Provider<PoulAccount?>((ref) => null);

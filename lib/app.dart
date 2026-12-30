@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
+import 'package:poul_commun/poul_commun.dart';
 
 import 'features/lock/lock_controller.dart';
 import 'features/backup/presentation/backup_page.dart' show formatBytes;
@@ -118,8 +119,8 @@ class _PoulplanAppState extends ConsumerState<PoulplanApp> {
       scaffoldMessengerKey: _messenger,
       debugShowCheckedModeBanner: false,
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      theme: poulTheme(Brightness.light),
+      darkTheme: poulTheme(Brightness.dark),
       themeMode: toFlutterThemeMode(themeMode),
       localizationsDelegates: const [
         AppLocalizations.delegate,

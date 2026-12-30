@@ -58,7 +58,7 @@ class LinuxTray {
 
   /// ARGB32, network byte order, as the protocol expects.
   static Future<(int, int, Uint8List)> _pixmap(int size) async {
-    final data = await rootBundle.load('assets/branding/poulplan-logo.png');
+    final data = await rootBundle.load('assets/branding/poulpe-plan.png');
     final codec = await ui.instantiateImageCodec(
       data.buffer.asUint8List(),
       targetWidth: size,

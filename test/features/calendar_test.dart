@@ -121,7 +121,7 @@ void main() {
     expect(find.text('Réunion'), findsOneWidget);
 
     await selectView(tester, 'Jour');
-    expect(find.text('Mardi 3 novembre 2026'), findsOneWidget);
+    expect(find.text('Mardi 3 novembre'), findsOneWidget);
     expect(find.text('Réunion'), findsOneWidget);
     expect(find.text('09:00 – 10:00'), findsOneWidget);
 

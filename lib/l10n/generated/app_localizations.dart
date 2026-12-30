@@ -97,7 +97,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In fr, this message translates to:
-  /// **'Poulplan'**
+  /// **'PoulPlan'**
   String get appTitle;
 
   /// No description provided for @today.
@@ -163,7 +163,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutDescription.
   ///
   /// In fr, this message translates to:
-  /// **'Calendrier personnel de l\'écosystème Poulapp. Libre (GPL-3.0), utilisable sans compte ni connexion.'**
+  /// **'Calendrier personnel de l\'écosystème PoulApp. Libre (GPL-3.0), utilisable sans compte ni connexion.'**
   String get aboutDescription;
 
   /// No description provided for @aboutLicenses.
@@ -243,6 +243,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'À partir du {day}'**
   String agendaFrom(String day);
+
+  /// No description provided for @eventCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Rien de prévu} other{{count} rendez-vous}}'**
+  String eventCount(int count);
 
   /// No description provided for @agendaEmpty.
   ///
@@ -853,13 +859,13 @@ abstract class AppLocalizations {
   /// No description provided for @cloud.
   ///
   /// In fr, this message translates to:
-  /// **'Cloud Poulapp'**
+  /// **'Cloud PoulApp'**
   String get cloud;
 
   /// No description provided for @account.
   ///
   /// In fr, this message translates to:
-  /// **'Compte Poulapp'**
+  /// **'Compte PoulApp'**
   String get account;
 
   /// No description provided for @accountSubtitle.
@@ -871,13 +877,13 @@ abstract class AppLocalizations {
   /// No description provided for @cloudNotConfigured.
   ///
   /// In fr, this message translates to:
-  /// **'Cette version de Poulplan n\'est pas reliée au cloud Poulapp. Toutes vos données restent sur cet appareil.'**
+  /// **'Cette version de PoulPlan n\'est pas reliée au cloud PoulApp. Toutes vos données restent sur cet appareil.'**
   String get cloudNotConfigured;
 
   /// No description provided for @signInExplanation.
   ///
   /// In fr, this message translates to:
-  /// **'Connectez-vous pour synchroniser votre calendrier entre vos appareils. Sans compte, Poulplan fonctionne entièrement sur cet appareil.'**
+  /// **'Connectez-vous pour synchroniser votre calendrier entre vos appareils. Sans compte, PoulPlan fonctionne entièrement sur cet appareil.'**
   String get signInExplanation;
 
   /// No description provided for @fieldEmail.
@@ -901,7 +907,7 @@ abstract class AppLocalizations {
   /// No description provided for @signInNoAccess.
   ///
   /// In fr, this message translates to:
-  /// **'Ce compte n\'a pas accès à Poulplan.'**
+  /// **'Ce compte n\'a pas accès à PoulPlan.'**
   String get signInNoAccess;
 
   /// No description provided for @signInWrongCredentials.
@@ -919,7 +925,7 @@ abstract class AppLocalizations {
   /// No description provided for @signedInPoulapp.
   ///
   /// In fr, this message translates to:
-  /// **'Connecté au cloud Poulapp'**
+  /// **'Connecté au cloud PoulApp'**
   String get signedInPoulapp;
 
   /// No description provided for @syncInProgress.
@@ -1135,7 +1141,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsRunInBackgroundSubtitle.
   ///
   /// In fr, this message translates to:
-  /// **'Fermer la fenêtre garde Poulplan actif pour les rappels'**
+  /// **'Fermer la fenêtre garde PoulPlan actif pour les rappels'**
   String get settingsRunInBackgroundSubtitle;
 
   /// No description provided for @settingsAutostart.
@@ -1147,13 +1153,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAutostartSubtitle.
   ///
   /// In fr, this message translates to:
-  /// **'Poulplan démarre sans fenêtre pour afficher les rappels'**
+  /// **'PoulPlan démarre sans fenêtre pour afficher les rappels'**
   String get settingsAutostartSubtitle;
 
   /// No description provided for @quitApp.
   ///
   /// In fr, this message translates to:
-  /// **'Quitter Poulplan'**
+  /// **'Quitter PoulPlan'**
   String get quitApp;
 
   /// No description provided for @quitAppSubtitle.
@@ -1225,7 +1231,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupCloudAuto.
   ///
   /// In fr, this message translates to:
-  /// **'Aussi dans le cloud Poulapp'**
+  /// **'Aussi dans le cloud PoulApp'**
   String get backupCloudAuto;
 
   /// No description provided for @backupCloudAutoSubtitle.
@@ -1320,7 +1326,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupInvalid.
   ///
   /// In fr, this message translates to:
-  /// **'Ce fichier n\'est pas une sauvegarde Poulplan valide'**
+  /// **'Ce fichier n\'est pas une sauvegarde PoulPlan valide'**
   String get backupInvalid;
 
   /// No description provided for @operationFailed.
@@ -1419,6 +1425,12 @@ abstract class AppLocalizations {
   /// **'Dans le cloud'**
   String get attachmentInCloud;
 
+  /// No description provided for @attachmentElsewhere.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sur l\'appareil où il a été ajouté'**
+  String get attachmentElsewhere;
+
   /// No description provided for @attachmentKept.
   ///
   /// In fr, this message translates to:
@@ -1458,7 +1470,7 @@ abstract class AppLocalizations {
   /// No description provided for @lockTitle.
   ///
   /// In fr, this message translates to:
-  /// **'Poulplan est verrouillé'**
+  /// **'PoulPlan est verrouillé'**
   String get lockTitle;
 
   /// No description provided for @lockEnterPin.
@@ -1494,7 +1506,7 @@ abstract class AppLocalizations {
   /// No description provided for @lockBiometricReason.
   ///
   /// In fr, this message translates to:
-  /// **'Déverrouiller Poulplan'**
+  /// **'Déverrouiller PoulPlan'**
   String get lockBiometricReason;
 
   /// No description provided for @securitySection.
@@ -1620,7 +1632,7 @@ abstract class AppLocalizations {
   /// No description provided for @storageTotal.
   ///
   /// In fr, this message translates to:
-  /// **'Total utilisé par Poulplan'**
+  /// **'Total utilisé par PoulPlan'**
   String get storageTotal;
 
   /// No description provided for @storageFreeAttachments.
@@ -1656,7 +1668,7 @@ abstract class AppLocalizations {
   /// No description provided for @storageLow.
   ///
   /// In fr, this message translates to:
-  /// **'Espace presque plein : Poulplan peut libérer {size}'**
+  /// **'Espace presque plein : PoulPlan peut libérer {size}'**
   String storageLow(String size);
 
   /// No description provided for @storageClean.

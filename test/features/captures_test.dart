@@ -1,0 +1,103 @@
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:poul_commun/testing.dart';
+import 'package:poulplan/app.dart';
+import 'package:poulplan/core/time/device_time_zone.dart';
+import 'package:poulplan/data/db/app_database.dart';
+import 'package:poulplan/data/providers.dart';
+import 'package:poulplan/data/repositories/event_repository.dart';
+import 'package:poulplan/domain/calendar/day.dart';
+import 'package:poulplan/features/calendar/providers/calendar_providers.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+
+/// Pictures of the screens, to look at them:
+/// `CAPTURES=build/captures flutter test test/features/captures_test.dart`.
+void main() {
+  final asked = Platform.environment['CAPTURES'] != null;
+  setUpAll(() async {
+    tzdata.initializeTimeZones();
+    await loadPoulFonts();
+    final roboto = FontLoader('Roboto');
+    for (final weight in ['Regular', 'Medium', 'Bold']) {
+      final file = File(
+        '${Platform.environment['HOME']}/flutter/bin/cache/artifacts/'
+        'material_fonts/Roboto-$weight.ttf',
+      );
+      if (file.existsSync()) {
+        roboto.addFont(
+          Future.value(ByteData.sublistView(file.readAsBytesSync())),
+        );
+      }
+    }
+    await roboto.load();
+  });
+
+  for (final dark in [false, true]) {
+    testWidgets('captures ${dark ? 'dark' : 'light'}', skip: !asked, (
+      tester,
+    ) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      usePhone(tester);
+      tester.platformDispatcher.platformBrightnessTestValue = dark
+          ? Brightness.dark
+          : Brightness.light;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      final today = Day(2026, 12, 29);
+      await tester.runAsync(() async {
+        final events = EventRepository(db);
+        DateTime at(int day, int hour, [int minute = 0]) =>
+            DateTime.utc(2026, 12, day, hour, minute);
+        for (final (title, category, from, to, place) in [
+          ('Réunion', 'default-work', at(29, 9), at(29, 10, 30), 'Bureau'),
+          ('Point projet', 'default-work', at(29, 10), at(29, 11), null),
+          ('Dentiste', 'default-health', at(29, 14), at(29, 15), 'Lyon'),
+          ('Courses', 'default-family', at(30, 17), at(30, 18), null),
+          ('Concert', 'default-personal', at(31, 20), at(31, 23), 'Halle'),
+          ('Piscine', 'default-personal', at(22, 18), at(22, 19), null),
+        ]) {
+          await events.create(
+            title: title,
+            categoryId: category,
+            location: place,
+            start: from,
+            end: to,
+            timeZone: 'UTC',
+          );
+        }
+      });
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            todayProvider.overrideWithValue(today),
+            deviceTimeZoneProvider.overrideWithValue('UTC'),
+          ],
+          child: const PoulplanApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final folder = dark ? 'dark' : 'light';
+      for (final view in ['Mois', 'Jour', 'Semaine', 'Année', 'Agenda']) {
+        await tester.tap(find.text(view).last);
+        await tester.pumpAndSettle();
+        await capture(tester, '$folder/$view');
+      }
+      await tester.tap(find.byTooltip('Nouvel événement'));
+      await tester.pumpAndSettle();
+      await capture(tester, '$folder/Nouveau');
+      await tester.tapAt(const Offset(200, 40));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Paramètres'));
+      await tester.pumpAndSettle();
+      await capture(tester, '$folder/Reglages');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(Duration.zero);
+      await tester.runAsync(db.close);
+    });
+  }
+}

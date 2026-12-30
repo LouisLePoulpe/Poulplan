@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:poul_commun/poul_commun.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/format/formatters.dart';
@@ -29,16 +30,10 @@ class MapsSettingsPage extends ConsumerWidget {
     final zones = ref.watch(mapZonesProvider).value ?? const [];
     final brouter = ref.watch(_brouterProvider).value;
     final locale = localeOf(context);
-    final theme = Theme.of(context);
 
     Widget section(String title) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-      child: Text(
-        title,
-        style: theme.textTheme.titleSmall?.copyWith(
-          color: theme.colorScheme.primary,
-        ),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: PoulSection(title),
     );
 
     return Scaffold(

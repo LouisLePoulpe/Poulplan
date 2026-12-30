@@ -1,98 +1,61 @@
 import 'package:flutter/material.dart';
+import 'package:poul_commun/poul_commun.dart';
 
 import '../../domain/entities/app_settings.dart';
 
-/// Colors from the Poulplan logo.
-abstract final class BrandColors {
-  static const yellow = Color(0xFFFFE600);
-  static const brown = Color(0xFF8F6400);
-  static const cream = Color(0xFFFFF6C2);
-  static const darkBrown = Color(0xFF2C1E00);
-  static const night = Color(0xFF1E1A0E);
-}
-
 /// Look of an event, shared by the app and its widgets (Android:
 /// widget_day_hour.xml / DayWidgetProvider.kt, KDE: the « Journée »
-/// plasmoid): background tinted with the event colour, a bar of that colour
-/// on the left, text in the theme's colour.
+/// plasmoid): background tinted with the event colour, an outline of that
+/// colour, text in the theme's colour.
 abstract final class EventStyle {
-  static const tintAlpha = 0.25;
-  static const barWidth = 3.0;
+  static const tintAlpha = 0.20;
+  static const borderWidth = 1.8;
+
+  /// Event without a colour nor a category: neither blue nor yellow, which
+  /// belong to the family.
+  static const defaultColor = PoulSubjects.slate;
 
   /// Travel time around the event: same box, paler at both ends.
-  static const travelTintAlpha = 0.11;
+  static const travelTintAlpha = 0.08;
 
   /// Corners of a part of the box; square where it meets the next part.
   static BorderRadius corners({
     bool joinTop = false,
     bool joinBottom = false,
+    double radius = EventStyle.radius,
   }) => BorderRadius.vertical(
     top: Radius.circular(joinTop ? 0 : radius),
     bottom: Radius.circular(joinBottom ? 0 : radius),
   );
-  static const radius = 6.0;
+  static const radius = 10.0;
+
+  /// In narrow columns and month chips.
+  static const smallRadius = 6.0;
+
+  /// Outline of a part of the box, open where it meets the next part.
+  static Border outline(
+    Color color, {
+    bool joinTop = false,
+    bool joinBottom = false,
+    double width = borderWidth,
+  }) {
+    final side = BorderSide(color: color, width: width);
+    return Border(
+      left: side,
+      right: side,
+      top: joinTop ? BorderSide.none : side,
+      bottom: joinBottom ? BorderSide.none : side,
+    );
+  }
 
   /// The « now » line, with a dot at its start.
-  static const nowColor = Color(0xFFE53935);
+  static const nowColor = Color(0xFFE5352B);
 
   static Color tint(Color color, Color surface) =>
       Color.alphaBlend(color.withValues(alpha: tintAlpha), surface);
 
   static Color travelTint(Color color, Color surface) =>
       Color.alphaBlend(color.withValues(alpha: travelTintAlpha), surface);
-}
-
-abstract final class AppTheme {
-  static ThemeData light() {
-    final scheme =
-        ColorScheme.fromSeed(
-          seedColor: BrandColors.yellow,
-          brightness: Brightness.light,
-        ).copyWith(
-          primary: BrandColors.brown,
-          onPrimary: Colors.white,
-          primaryContainer: BrandColors.yellow,
-          onPrimaryContainer: BrandColors.darkBrown,
-        );
-    return _base(scheme);
-  }
-
-  static ThemeData dark() {
-    final scheme =
-        ColorScheme.fromSeed(
-          seedColor: BrandColors.yellow,
-          brightness: Brightness.dark,
-        ).copyWith(
-          primary: BrandColors.yellow,
-          onPrimary: BrandColors.darkBrown,
-          primaryContainer: BrandColors.brown,
-          onPrimaryContainer: BrandColors.cream,
-        );
-    return _base(scheme);
-  }
-
-  static ThemeData _base(ColorScheme scheme) => ThemeData(
-    colorScheme: scheme,
-    useMaterial3: true,
-    appBarTheme: AppBarTheme(
-      backgroundColor: scheme.surface,
-      foregroundColor: scheme.onSurface,
-      centerTitle: false,
-    ),
-    // Every destination keeps its label: icons alone are ambiguous.
-    navigationBarTheme: const NavigationBarThemeData(
-      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-    ),
-    floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: scheme.primaryContainer,
-      foregroundColor: scheme.onPrimaryContainer,
-    ),
-    cardTheme: const CardThemeData(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(12)),
-      ),
-    ),
-  );
 }
 
 ThemeMode toFlutterThemeMode(AppThemeMode mode) => switch (mode) {

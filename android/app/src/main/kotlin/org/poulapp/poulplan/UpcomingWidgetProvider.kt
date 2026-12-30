@@ -3,7 +3,9 @@ package org.poulapp.poulplan
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.ColorStateList
 import android.net.Uri
+import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
@@ -45,6 +47,9 @@ class UpcomingWidgetProvider : ClockAwareWidgetProvider() {
                 context, MainActivity::class.java, Uri.parse("poulplan://open"),
             )
             views.setOnClickPendingIntent(R.id.widget_header, openApp)
+            views.setTextViewText(
+                R.id.widget_subtitle, context.getString(R.string.widget_upcoming_title),
+            )
             views.setOnClickPendingIntent(R.id.widget_open, launchIntent(context, "open"))
             views.setOnClickPendingIntent(R.id.widget_add, launchIntent(context, "new"))
             views.setViewVisibility(
@@ -62,7 +67,17 @@ class UpcomingWidgetProvider : ClockAwareWidgetProvider() {
                 val time = " · " + (entry.time ?: "Journée")
                 val place = entry.location?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""
                 views.setTextViewText(whenView, "$day$time$place")
-                views.setInt(bars[i], "setBackgroundColor", entry.color)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    // The outlined box of the app, in the event's colour.
+                    views.setInt(row, "setBackgroundResource", R.drawable.poul_widget_box)
+                    views.setColorStateList(
+                        row, "setBackgroundTintList",
+                        ColorStateList.valueOf(entry.color or 0xFF000000.toInt()),
+                    )
+                    views.setViewVisibility(bars[i], View.GONE)
+                } else {
+                    views.setInt(bars[i], "setBackgroundColor", entry.color)
+                }
                 val uri = if (entry.openable) {
                     Uri.parse("poulplan://event/${Uri.encode(entry.id)}")
                 } else {

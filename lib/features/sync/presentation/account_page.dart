@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:poul_commun/poul_commun.dart' as commun;
 import 'package:supabase/supabase.dart'
     show AuthApiException, AuthRetryableFetchException;
 
 import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_router.dart';
 import '../../../data/cloud/cloud_session.dart';
+import '../../../data/providers.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../providers/sync_controller.dart';
 
@@ -17,6 +19,13 @@ class AccountPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final status = ref.watch(syncControllerProvider);
+    if (ref.watch(accountProvider) case final account?) {
+      return commun.AccountPage(
+        account: account,
+        app: commun.PoulApp.plan,
+        extras: [if (status.signedIn) _SyncState(status: status)],
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: Text(l10n.account)),
       body: Center(
@@ -156,16 +165,7 @@ class _SignedIn extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final pending = ref.watch(pendingChangesProvider).value ?? 0;
-    final conflicts = ref.watch(syncConflictsProvider).value ?? const [];
     final controller = ref.read(syncControllerProvider.notifier);
-    final last = status.lastSync;
-    final state = switch (status.phase) {
-      SyncPhase.syncing => l10n.syncInProgress,
-      SyncPhase.offline => l10n.syncOffline,
-      _ when last != null => l10n.syncDoneAt(formatClock(last)),
-      _ => l10n.syncNotYet,
-    };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -175,35 +175,7 @@ class _SignedIn extends ConsumerWidget {
           title: Text(status.email ?? ''),
           subtitle: Text(l10n.signedInPoulapp),
         ),
-        ListTile(
-          leading: Icon(syncIcon(status.phase)),
-          title: Text(state),
-          subtitle: Text(l10n.syncPending(pending)),
-          trailing: status.phase == SyncPhase.syncing
-              ? const SizedBox.square(
-                  dimension: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : null,
-        ),
-        if (conflicts.isNotEmpty)
-          Card(
-            color: Theme.of(context).colorScheme.tertiaryContainer,
-            child: ListTile(
-              leading: const Icon(Icons.merge_type),
-              title: Text(l10n.conflictsCount(conflicts.length)),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push(Routes.conflicts),
-            ),
-          ),
-        const SizedBox(height: 16),
-        FilledButton.icon(
-          icon: const Icon(Icons.sync),
-          label: Text(l10n.syncNow),
-          onPressed: status.phase == SyncPhase.syncing
-              ? null
-              : controller.syncNow,
-        ),
+        _SyncState(status: status),
         const SizedBox(height: 8),
         OutlinedButton.icon(
           icon: const Icon(Icons.logout),
@@ -229,6 +201,57 @@ class _SignedIn extends ConsumerWidget {
             if (confirmed == true) await controller.signOut();
           },
         ),
+      ],
+    );
+  }
+}
+
+/// How up to date the calendar is, and what waits for a decision.
+class _SyncState extends ConsumerWidget {
+  const _SyncState({required this.status});
+
+  final SyncStatus status;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final pending = ref.watch(pendingChangesProvider).value ?? 0;
+    final conflicts = ref.watch(syncConflictsProvider).value ?? const [];
+    final controller = ref.read(syncControllerProvider.notifier);
+    final last = status.lastSync;
+    final state = switch (status.phase) {
+      SyncPhase.syncing => l10n.syncInProgress,
+      SyncPhase.offline => l10n.syncOffline,
+      _ when last != null => l10n.syncDoneAt(formatClock(last)),
+      _ => l10n.syncNotYet,
+    };
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        commun.PoulRow(
+          leading: Icon(syncIcon(status.phase)),
+          title: state,
+          subtitle: l10n.syncPending(pending),
+          trailing: status.phase == SyncPhase.syncing
+              ? const SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : IconButton(
+                  tooltip: l10n.syncNow,
+                  icon: const Icon(Icons.sync),
+                  onPressed: controller.syncNow,
+                ),
+        ),
+        if (conflicts.isNotEmpty)
+          commun.PoulRow(
+            leading: const Icon(Icons.merge_type),
+            title: l10n.conflictsCount(conflicts.length),
+            subject: commun.PoulSubjects.orange,
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(Routes.conflicts),
+          ),
       ],
     );
   }

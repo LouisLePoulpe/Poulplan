@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:poul_commun/poul_commun.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
 
-/// Colors offered for categories and events (Material 600 shades, readable
-/// with white text, plus the Poulplan brown).
-const paletteColors = <int>[
+/// Colors offered for categories and events: the subjects of the family, the
+/// same in every app, then the ones offered before.
+final paletteColors = <int>[
+  for (final c in PoulSubjects.all) c.toARGB32(),
   0xFFE53935,
   0xFFD81B60,
   0xFF8E24AA,

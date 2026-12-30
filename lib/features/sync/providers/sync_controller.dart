@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:poul_synchro/account.dart';
 import 'package:supabase/supabase.dart';
 
 import '../../../core/config/cloud_config.dart';
 import '../../../data/attachments/attachment_transfer.dart';
 import '../../../data/cloud/cloud_session.dart';
+import '../../../data/cloud/poul_remote.dart';
 import '../../../data/cloud/supabase_remote.dart';
 import '../../../data/db/app_database.dart';
 import '../../../data/providers.dart';
@@ -51,6 +53,8 @@ class SyncStatus {
 
 /// Cloud session, only when this build has a cloud configuration.
 final cloudSessionProvider = Provider<CloudSession?>((ref) {
+  // The PoulApp account replaces it, never both.
+  if (ref.watch(accountProvider) != null) return null;
   if (!CloudConfig.isConfigured) return null;
   final session = CloudSession(
     ref.watch(databaseProvider),
@@ -107,6 +111,8 @@ class SyncController extends Notifier<SyncStatus> {
   static const _period = Duration(minutes: 5);
 
   CloudSession? _session;
+  PoulAccount? _account;
+  PoulRemote? _remote;
   SyncEngine? _engine;
   Timer? _debounceTimer;
   Timer? _periodic;
@@ -115,6 +121,8 @@ class SyncController extends Notifier<SyncStatus> {
 
   @override
   SyncStatus build() {
+    _account = ref.watch(accountProvider);
+    if (_account != null) return _buildWithAccount(_account!);
     _session = ref.watch(cloudSessionProvider);
     if (_session == null) return const SyncStatus.disabled();
     final recorder = ref.watch(changeRecorderProvider);
@@ -134,6 +142,70 @@ class SyncController extends Notifier<SyncStatus> {
     });
     Future.microtask(_restore);
     return const SyncStatus(phase: SyncPhase.signedOut);
+  }
+
+  SyncStatus _buildWithAccount(PoulAccount account) {
+    final recorder = ref.watch(changeRecorderProvider);
+    _remote = null;
+    _engine = null;
+    // Offline, the exchanges fail quickly and wait for the next occasion.
+    final subscriptions = [
+      recorder.changes.listen((_) => _schedule()),
+      account.changes.listen((_) => _accountChanged()),
+      account.synced.listen((event) {
+        if (_remote != null &&
+            event.$1 == account.own(PoulRemote.app) &&
+            event.$1.hasChanges) {
+          unawaited(syncNow());
+        }
+      }),
+    ];
+    final lifecycle = AppLifecycleListener(onResume: syncNow);
+    _periodic = Timer.periodic(_period, (_) => syncNow());
+    ref.onDispose(() {
+      for (final s in subscriptions) {
+        s.cancel();
+      }
+      lifecycle.dispose();
+      _periodic?.cancel();
+      _debounceTimer?.cancel();
+    });
+    Future.microtask(_accountChanged);
+    return const SyncStatus(phase: SyncPhase.signedOut);
+  }
+
+  /// Signed in, signed out, or just another name or octopus.
+  Future<void> _accountChanged() async {
+    final account = _account!;
+    if (!ref.mounted) return;
+    if (!account.signedIn) {
+      _remote = null;
+      _engine = null;
+      if (state.signedIn) state = const SyncStatus(phase: SyncPhase.signedOut);
+      return;
+    }
+    if (_remote != null) return;
+    final remote = _remote = PoulRemote(ref.read(databaseProvider), account);
+    await remote.open();
+    if (!ref.mounted || _remote != remote) return;
+    _engine = SyncEngine(
+      ref.read(databaseProvider),
+      remote,
+      ref.read(changeRecorderProvider),
+    );
+    state = SyncStatus(phase: SyncPhase.idle, email: account.email);
+    await syncNow();
+  }
+
+  /// What the others wrote first, then the merge, then what is new here:
+  /// two people changing the same field are told so.
+  Future<void> _exchange(PoulAccount account) async {
+    await account.exchangeOwn(PoulRemote.app);
+    account.own(PoulRemote.app).takeChanges();
+    await _engine!.sync();
+    if (account.own(PoulRemote.app).hasUnsent) {
+      await account.exchangeOwn(PoulRemote.app);
+    }
   }
 
   Future<void> _restore() async {
@@ -179,7 +251,12 @@ class SyncController extends Notifier<SyncStatus> {
     try {
       do {
         _again = false;
-        await _engine!.sync();
+        if (_account case final account?) {
+          await _exchange(account);
+        } else {
+          await _engine!.sync();
+        }
+        if (!ref.mounted) return;
       } while (_again);
       await ref.read(attachmentTransferProvider)()?.run();
       state = state.copyWith(
@@ -188,11 +265,16 @@ class SyncController extends Notifier<SyncStatus> {
         lastError: () => null,
       );
     } catch (error) {
+      if (!ref.mounted) return;
+      // Signed out meanwhile.
+      if (!state.signedIn || _engine == null) return;
       debugPrint('Sync failed: $error');
       state = state.copyWith(
         phase: SyncPhase.offline,
         lastError: () => '$error',
       );
+      // Asked again meanwhile, or files of the others not all there yet.
+      if (_again || error is AccountException) _schedule();
     } finally {
       _running = false;
     }
@@ -201,4 +283,12 @@ class SyncController extends Notifier<SyncStatus> {
 
 final syncControllerProvider = NotifierProvider<SyncController, SyncStatus>(
   SyncController.new,
+);
+
+/// Whether files (attachments, backups) can go to the cloud: not yet on the
+/// PoulApp server.
+final cloudFilesProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(accountProvider) == null &&
+      ref.watch(syncControllerProvider).signedIn,
 );

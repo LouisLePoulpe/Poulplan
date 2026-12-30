@@ -70,8 +70,8 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
         } else {
             DayListRenderer.render(context, entries, now)
         }
-        views.setTextViewText(R.id.day_date, date)
-        views.setOnClickPendingIntent(R.id.day_header, launchIntent(context, "open"))
+        views.setTextViewText(R.id.widget_subtitle, date)
+        views.setOnClickPendingIntent(R.id.widget_header, launchIntent(context, "open"))
         views.setOnClickPendingIntent(R.id.widget_open, launchIntent(context, "open"))
         views.setOnClickPendingIntent(R.id.widget_add, launchIntent(context, "new"))
         manager.updateAppWidget(id, views)
@@ -170,7 +170,11 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
                 " (+${allDay.size - allDayViews.size})"
             } else ""
             views.setTextViewText(viewId, entry.title + more)
-            views.setInt(viewId, "setBackgroundColor", entry.color or 0xFF000000.toInt())
+            views.setInt(viewId, "setBackgroundResource", R.drawable.poul_widget_box)
+            views.setColorStateList(
+                viewId, "setBackgroundTintList",
+                ColorStateList.valueOf(entry.color or 0xFF000000.toInt()),
+            )
             views.setOnClickPendingIntent(viewId, launchIntent(context, target(entry)))
         }
 
@@ -278,10 +282,10 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
             val top = (max(p.start, from) - from) * dpPerMinute + (if (openTop) 0f else 1f)
             val bottom = (min(p.end, to) - from) * dpPerMinute - (if (openBottom) 0f else 1f)
             val background = when {
-                openTop && openBottom -> R.drawable.widget_event_background_middle
-                openTop -> R.drawable.widget_event_background_bottom
-                openBottom -> R.drawable.widget_event_background_top
-                else -> R.drawable.widget_event_background
+                openTop && openBottom -> R.drawable.poul_widget_box_middle
+                openTop -> R.drawable.poul_widget_box_bottom
+                openBottom -> R.drawable.poul_widget_box_top
+                else -> R.drawable.poul_widget_box
             }
             views.setViewVisibility(lane, View.VISIBLE)
             views.setViewLayoutMargin(lane, RemoteViews.MARGIN_TOP, top, TypedValue.COMPLEX_UNIT_DIP)
@@ -292,31 +296,24 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
                     c != p.column -> views.setViewVisibility(slot.box, View.INVISIBLE)
                     else -> {
                         views.setViewVisibility(slot.box, View.VISIBLE)
-                        // Same look as the app (EventStyle): event colour at
-                        // 25 % behind the text, full colour in the bar;
-                        // finished events fainter.
-                        // Travel time: the same colour, paler.
+                        // Same look as the app (EventStyle): outline of the
+                        // event colour, pale inside (poul_widget_box);
+                        // finished events and travel times fainter.
                         val finished = p.over <= now.toEpochMilli()
-                        val rgb = p.entry.color and 0xFFFFFF
-                        val tintAlpha = when {
-                            p.travel -> if (finished) 0x0F else 0x1C
-                            else -> if (finished) 0x1A else 0x40
+                        val alpha = when {
+                            p.travel -> if (finished) 0x3C else 0x78
+                            else -> if (finished) 0x6E else 0xFF
                         }
-                        val barAlpha = if (finished) 0x80 else 0xFF
-                        val tint = tintAlpha shl 24 or rgb
+                        val tint = alpha shl 24 or (p.entry.color and 0xFFFFFF)
                         views.setInt(slot.box, "setBackgroundResource", background)
                         views.setColorStateList(
                             slot.box, "setBackgroundTintList", ColorStateList.valueOf(tint),
                         )
-                        views.setInt(
-                            slot.bar, "setBackgroundColor",
-                            barAlpha shl 24 or rgb,
-                        )
                         if (finished || p.travel) {
                             views.setColorInt(
                                 slot.text, "setTextColor",
-                                context.themedColor(R.color.widget_text_dim, night = false),
-                                context.themedColor(R.color.widget_text_dim, night = true),
+                                context.themedColor(R.color.poul_widget_dim, night = false),
+                                context.themedColor(R.color.poul_widget_dim, night = true),
                             )
                         }
                         // Title and times on two lines when they fit, else
@@ -375,8 +372,8 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
         return PendingIntent.getActivity(context, 1, intent, flags, options.toBundle())
     }
 
-    /** An event box: tinted container, colour bar, text. */
-    private data class Slot(val box: Int, val bar: Int, val text: Int)
+    /** An event box: tinted container and its text. */
+    private data class Slot(val box: Int, val text: Int)
 
     private companion object {
         const val SLOTS = 4
@@ -386,45 +383,45 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
         /** Used when the launcher does not report the widget's height. */
         const val DEFAULT_HEIGHT_DP = 250f
         /** Padding (2 × 12 dp) + header row (36 dp + 6 dp). */
-        const val CHROME_DP = 24f + 42f
+        const val CHROME_DP = 4f + 63f + 6f
         /** All-day chips row (22 dp + 4 dp). */
-        const val ALL_DAY_ROW_DP = 26f
+        const val ALL_DAY_ROW_DP = 28f
         val LANES = listOf(
             R.id.tl_lane_0 to listOf(
-                Slot(R.id.tl_lane_0_0, R.id.tl_lane_0_0_bar, R.id.tl_lane_0_0_text),
-                Slot(R.id.tl_lane_0_1, R.id.tl_lane_0_1_bar, R.id.tl_lane_0_1_text),
-                Slot(R.id.tl_lane_0_2, R.id.tl_lane_0_2_bar, R.id.tl_lane_0_2_text),
-                Slot(R.id.tl_lane_0_3, R.id.tl_lane_0_3_bar, R.id.tl_lane_0_3_text),
+                Slot(R.id.tl_lane_0_0, R.id.tl_lane_0_0_text),
+                Slot(R.id.tl_lane_0_1, R.id.tl_lane_0_1_text),
+                Slot(R.id.tl_lane_0_2, R.id.tl_lane_0_2_text),
+                Slot(R.id.tl_lane_0_3, R.id.tl_lane_0_3_text),
             ),
             R.id.tl_lane_1 to listOf(
-                Slot(R.id.tl_lane_1_0, R.id.tl_lane_1_0_bar, R.id.tl_lane_1_0_text),
-                Slot(R.id.tl_lane_1_1, R.id.tl_lane_1_1_bar, R.id.tl_lane_1_1_text),
-                Slot(R.id.tl_lane_1_2, R.id.tl_lane_1_2_bar, R.id.tl_lane_1_2_text),
-                Slot(R.id.tl_lane_1_3, R.id.tl_lane_1_3_bar, R.id.tl_lane_1_3_text),
+                Slot(R.id.tl_lane_1_0, R.id.tl_lane_1_0_text),
+                Slot(R.id.tl_lane_1_1, R.id.tl_lane_1_1_text),
+                Slot(R.id.tl_lane_1_2, R.id.tl_lane_1_2_text),
+                Slot(R.id.tl_lane_1_3, R.id.tl_lane_1_3_text),
             ),
             R.id.tl_lane_2 to listOf(
-                Slot(R.id.tl_lane_2_0, R.id.tl_lane_2_0_bar, R.id.tl_lane_2_0_text),
-                Slot(R.id.tl_lane_2_1, R.id.tl_lane_2_1_bar, R.id.tl_lane_2_1_text),
-                Slot(R.id.tl_lane_2_2, R.id.tl_lane_2_2_bar, R.id.tl_lane_2_2_text),
-                Slot(R.id.tl_lane_2_3, R.id.tl_lane_2_3_bar, R.id.tl_lane_2_3_text),
+                Slot(R.id.tl_lane_2_0, R.id.tl_lane_2_0_text),
+                Slot(R.id.tl_lane_2_1, R.id.tl_lane_2_1_text),
+                Slot(R.id.tl_lane_2_2, R.id.tl_lane_2_2_text),
+                Slot(R.id.tl_lane_2_3, R.id.tl_lane_2_3_text),
             ),
             R.id.tl_lane_3 to listOf(
-                Slot(R.id.tl_lane_3_0, R.id.tl_lane_3_0_bar, R.id.tl_lane_3_0_text),
-                Slot(R.id.tl_lane_3_1, R.id.tl_lane_3_1_bar, R.id.tl_lane_3_1_text),
-                Slot(R.id.tl_lane_3_2, R.id.tl_lane_3_2_bar, R.id.tl_lane_3_2_text),
-                Slot(R.id.tl_lane_3_3, R.id.tl_lane_3_3_bar, R.id.tl_lane_3_3_text),
+                Slot(R.id.tl_lane_3_0, R.id.tl_lane_3_0_text),
+                Slot(R.id.tl_lane_3_1, R.id.tl_lane_3_1_text),
+                Slot(R.id.tl_lane_3_2, R.id.tl_lane_3_2_text),
+                Slot(R.id.tl_lane_3_3, R.id.tl_lane_3_3_text),
             ),
             R.id.tl_lane_4 to listOf(
-                Slot(R.id.tl_lane_4_0, R.id.tl_lane_4_0_bar, R.id.tl_lane_4_0_text),
-                Slot(R.id.tl_lane_4_1, R.id.tl_lane_4_1_bar, R.id.tl_lane_4_1_text),
-                Slot(R.id.tl_lane_4_2, R.id.tl_lane_4_2_bar, R.id.tl_lane_4_2_text),
-                Slot(R.id.tl_lane_4_3, R.id.tl_lane_4_3_bar, R.id.tl_lane_4_3_text),
+                Slot(R.id.tl_lane_4_0, R.id.tl_lane_4_0_text),
+                Slot(R.id.tl_lane_4_1, R.id.tl_lane_4_1_text),
+                Slot(R.id.tl_lane_4_2, R.id.tl_lane_4_2_text),
+                Slot(R.id.tl_lane_4_3, R.id.tl_lane_4_3_text),
             ),
             R.id.tl_lane_5 to listOf(
-                Slot(R.id.tl_lane_5_0, R.id.tl_lane_5_0_bar, R.id.tl_lane_5_0_text),
-                Slot(R.id.tl_lane_5_1, R.id.tl_lane_5_1_bar, R.id.tl_lane_5_1_text),
-                Slot(R.id.tl_lane_5_2, R.id.tl_lane_5_2_bar, R.id.tl_lane_5_2_text),
-                Slot(R.id.tl_lane_5_3, R.id.tl_lane_5_3_bar, R.id.tl_lane_5_3_text),
+                Slot(R.id.tl_lane_5_0, R.id.tl_lane_5_0_text),
+                Slot(R.id.tl_lane_5_1, R.id.tl_lane_5_1_text),
+                Slot(R.id.tl_lane_5_2, R.id.tl_lane_5_2_text),
+                Slot(R.id.tl_lane_5_3, R.id.tl_lane_5_3_text),
             ),
         )
     }
@@ -463,7 +460,7 @@ object DayListRenderer {
             views.setTextViewText(place, location ?: "")
             views.setInt(bar, "setBackgroundColor", entry.color)
             val alpha = if (finished) 0x66 else 0xFF
-            val textColor = (alpha shl 24) or (context.getColor(R.color.widget_text) and 0xFFFFFF)
+            val textColor = (alpha shl 24) or (context.getColor(R.color.poul_widget_text) and 0xFFFFFF)
             views.setTextColor(title, textColor)
             views.setTextColor(time, textColor)
             val target = if (entry.openable) "event/${Uri.encode(entry.id)}" else "open"

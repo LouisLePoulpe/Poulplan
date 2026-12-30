@@ -98,7 +98,7 @@ class AttachmentsEditor extends ConsumerWidget {
     final attachments = eventId == null
         ? const <Attachment>[]
         : ref.watch(attachmentsProvider(eventId!)).value ?? const [];
-    final signedIn = ref.watch(syncControllerProvider).signedIn;
+    final signedIn = ref.watch(cloudFilesProvider);
 
     String status(Attachment a) => [
       formatBytes(a.size, locale),
@@ -107,7 +107,7 @@ class AttachmentsEditor extends ConsumerWidget {
       else if (a.stored)
         l10n.attachmentOnDevice
       else
-        l10n.attachmentInCloud,
+        signedIn ? l10n.attachmentInCloud : l10n.attachmentElsewhere,
     ].join(' · ');
 
     return Column(

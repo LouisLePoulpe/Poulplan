@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:poul_commun/poul_commun.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/format/formatters.dart';
@@ -124,18 +125,12 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(settingsProvider);
     final repository = ref.read(settingsRepositoryProvider);
-    final signedIn = ref.watch(syncControllerProvider).signedIn;
+    final signedIn = ref.watch(cloudFilesProvider);
     final locale = localeOf(context);
-    final theme = Theme.of(context);
 
     Widget section(String title) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-      child: Text(
-        title,
-        style: theme.textTheme.titleSmall?.copyWith(
-          color: theme.colorScheme.primary,
-        ),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: PoulSection(title),
     );
 
     Widget backupTile(StoredBackup b, {required bool cloud}) => ListTile(
@@ -248,7 +243,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
             enabled: !_busy,
             onTap: () => _run(() async {
               final file = await FileExchange.pick(
-                label: 'Poulplan',
+                label: 'PoulPlan',
                 extensions: const ['zip'],
                 mimeTypes: const [
                   'application/zip',

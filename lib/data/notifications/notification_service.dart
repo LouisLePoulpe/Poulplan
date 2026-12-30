@@ -177,7 +177,7 @@ class NotificationService {
             android: const AndroidInitializationSettings('ic_notification'),
             linux: LinuxInitializationSettings(
               defaultActionName: 'Ouvrir',
-              defaultIcon: AssetsLinuxIcon('assets/branding/poulplan-logo.png'),
+              defaultIcon: AssetsLinuxIcon('assets/branding/poulpe-plan.png'),
             ),
           ),
           onDidReceiveNotificationResponse: _onResponse,

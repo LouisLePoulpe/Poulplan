@@ -1,6 +1,6 @@
 # Avancement
 
-Dernière mise à jour : 2026-12-29
+Dernière mise à jour : 2026-12-30
 
 | Jalon | État |
 |---|---|
@@ -14,6 +14,7 @@ Dernière mise à jour : 2026-12-29
 | v0.7.0 Fonctions complémentaires | **Terminé** — validé par Louis le 2026-11-04 (tests E1–E6), version 0.7.1 |
 | v0.8.0 Navigation | **Terminé** — validé par Louis le 2026-11-08 (cartes, trajets, widgets 0.8.3) |
 | v1.0.0 Version stable | **Terminé** — validé par Louis le 2026-11-08 (rapport : `docs/RAPPORT_V1.md`) |
+| v1.6.0 Écosystème PoulApp | **En cours** (branche `feat/poulapp`) — style, icône, widgets, compte PoulApp : faits et testés sur PC ; à valider par Louis avec la version d'essai |
 
 ## Reprendre le travail à froid
 ```bash
@@ -27,7 +28,9 @@ flutter run -d linux --dart-define-from-file=.env   # ou -d 58021FDCR009YL (Pixe
 - Captures limitées à la fenêtre de l'app (mode debug) : `tool/app_screenshot.sh <URL du Dart VM Service> <fichier.png> [view=day|week|month|year|agenda] [day=2026-11-03] [route=/settings]`.
   Sur Android, donner un chemin `/data/data/org.poulapp.poulplan/cache/shot.png` puis
   `adb exec-out run-as org.poulapp.poulplan cat cache/shot.png > shot.png`.
-- Icônes / écran d'accueil : `dart run tool/gen_icons.dart && dart run flutter_launcher_icons && dart run flutter_native_splash:create`.
+- Icône, écran de démarrage : `python3 ~/dev/PoulApp/outils/icones.py plan android/app/src/main/res` ; habillage des widgets : `outils/widget.py plan …`.
+- Code commun : modifié dans `~/dev/PoulApp`, recopié par `~/dev/PoulApp/outils/copier.sh .` (`test/copie_commune_test.dart` vérifie la copie).
+- Version d'essai : `ORG_GRADLE_PROJECT_essai=1 flutter build apk --release …`. Captures : `CAPTURES=build/captures flutter test test/features/captures_test.dart`.
 - Après un changement de schéma Drift : incrémenter `schemaVersion`, écrire la migration, puis `dart run drift_dev make-migrations`.
 - **Avant `flutter run` sur un appareil**, vérifier la version installée (`adb shell dumpsys package org.poulapp.poulplan | grep versionCode`) : en cas de « downgrade », `flutter run` désinstalle l'app et ses données sans demander.
 

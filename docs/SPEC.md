@@ -15,7 +15,7 @@ Poulapp est un écosystème d'applications libres, gratuites, respectueuses de l
 | Compte utilisateur | Facultatif |
 | Cloud | Poulapp uniquement |
 | Google / Outlook / CalDAV | Pas de synchronisation |
-| Relation avec Poulpoints | Aucune (pas de synchro événements ↔ tâches) |
+| Relation avec les autres applis | Écosystème PoulApp (2026-12-30) : tâches datées de PoulPoints et repas de PoulPitance affichés en lecture, avec le compte PoulApp ; sans compte, aucune |
 | Android | Application autonome, sans intégration au calendrier système |
 | Linux | Application adaptée à KDE et Bazzite |
 
@@ -93,4 +93,4 @@ Les apps sont publiques mais le cloud personnel reste privé : une personne qui 
 | Licence | GPL-3.0 (compatible F-Droid) |
 
 ## 14. Identité visuelle
-Famille Poulapp : poulpe stylisé (poulpe rouge = référence commune, chaque app a sa couleur : Poulpoints bleu, Poulpécule vert). **Poulplan : logo jaune fourni par Louis = référence officielle** (horloge, calendrier, symboles des quatre saisons). Fichiers originaux à placer dans `assets/branding/`.
+Famille PoulApp (2026-12-30) : un même poulpe à quatre tentacules, une tête par appli (ici un calendrier), une palette commune (bleu, jaune, bleu marine) ; les autres couleurs disent le sujet. Remplace le logo jaune (horloge et saisons), gardé dans `assets/branding/`.

@@ -72,7 +72,8 @@ class _TimeGridViewState extends ConsumerState<TimeGridView> {
 
     return Column(
       children: [
-        _Header(days: days, today: today),
+        // One day: the title of the screen already says which.
+        if (days.length > 1) _Header(days: days, today: today),
         _AllDayRow(days: days, eventsByDay: eventsByDay),
         const Divider(height: 1),
         Expanded(
@@ -165,14 +166,16 @@ class _Header extends ConsumerWidget {
                       alignment: Alignment.center,
                       decoration: day == today
                           ? BoxDecoration(
-                              color: scheme.primary,
+                              color: scheme.secondaryContainer,
                               shape: BoxShape.circle,
                             )
                           : null,
                       child: Text(
                         '${day.day}',
                         style: theme.textTheme.titleMedium?.copyWith(
-                          color: day == today ? scheme.onPrimary : null,
+                          color: day == today
+                              ? scheme.onSecondaryContainer
+                              : null,
                         ),
                       ),
                     ),
@@ -530,9 +533,12 @@ class _TravelTile extends ConsumerWidget {
             borderRadius: EventStyle.corners(
               joinTop: !before,
               joinBottom: before,
+              radius: narrow ? EventStyle.smallRadius : EventStyle.radius,
             ),
-            border: Border(
-              left: BorderSide(color: color, width: EventStyle.barWidth),
+            border: EventStyle.outline(
+              color,
+              joinTop: !before,
+              joinBottom: before,
             ),
           ),
           // Under about 15 minutes, the block alone.
@@ -585,15 +591,21 @@ class _TimedEventTile extends ConsumerWidget {
 
     Widget body({bool joinTop = false, bool joinBottom = false}) => Container(
       margin: EdgeInsets.fromLTRB(1, joinTop ? 0 : 1, 2, joinBottom ? 0 : 1),
-      padding: EdgeInsets.symmetric(horizontal: 4, vertical: tiny ? 0 : 2),
+      padding: EdgeInsets.symmetric(
+        horizontal: narrow ? 2 : 7,
+        vertical: tiny ? 0 : 2,
+      ),
       decoration: BoxDecoration(
         color: EventStyle.tint(color, theme.colorScheme.surface),
         borderRadius: EventStyle.corners(
           joinTop: joinTop,
           joinBottom: joinBottom,
+          radius: narrow || tiny ? EventStyle.smallRadius : EventStyle.radius,
         ),
-        border: Border(
-          left: BorderSide(color: color, width: EventStyle.barWidth),
+        border: EventStyle.outline(
+          color,
+          joinTop: joinTop,
+          joinBottom: joinBottom,
         ),
       ),
       // Narrow or short tiles: the content is clipped instead of
@@ -608,7 +620,9 @@ class _TimedEventTile extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  if (overlapping || eventIcon(event) != null)
+                  // A sliver of a tile: its title alone.
+                  if (size.width >= 32 &&
+                      (overlapping || eventIcon(event) != null))
                     Padding(
                       padding: const EdgeInsets.only(right: 2),
                       child: Icon(
@@ -624,7 +638,11 @@ class _TimedEventTile extends ConsumerWidget {
                       event.title,
                       // Narrow tile: one line, never a word cut in two.
                       maxLines: !narrow && size.height > 40 ? 2 : 1,
-                      overflow: TextOverflow.ellipsis,
+                      softWrap: size.width >= 32,
+                      // A sliver of a tile: its first letters.
+                      overflow: size.width < 32
+                          ? TextOverflow.clip
+                          : TextOverflow.ellipsis,
                       style: tiny
                           ? theme.textTheme.labelSmall?.copyWith(
                               fontSize: 10,
@@ -635,7 +653,7 @@ class _TimedEventTile extends ConsumerWidget {
                   ),
                 ],
               ),
-              if (size.height > 34 && time != null)
+              if (size.height > 34 && size.width >= 32 && time != null)
                 Text(
                   narrow ? time.split(' – ').first : time,
                   maxLines: 1,

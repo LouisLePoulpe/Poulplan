@@ -284,22 +284,24 @@ class _CustomRuleDialogState extends State<_CustomRuleDialog> {
                         children: [
                           Text(l10n.recurrenceUntil),
                           const SizedBox(width: 8),
-                          OutlinedButton(
-                            onPressed: () async {
-                              final picked = await showDatePicker(
-                                context: context,
-                                initialDate: _until.toLocalMidnight(),
-                                firstDate: start.toLocalMidnight(),
-                                lastDate: DateTime(2200),
-                              );
-                              if (picked != null) {
-                                setState(() {
-                                  _until = Day.fromDateTime(picked);
-                                  _end = _EndMode.until;
-                                });
-                              }
-                            },
-                            child: Text(formatDayShort(context, _until)),
+                          Flexible(
+                            child: OutlinedButton(
+                              onPressed: () async {
+                                final picked = await showDatePicker(
+                                  context: context,
+                                  initialDate: _until.toLocalMidnight(),
+                                  firstDate: start.toLocalMidnight(),
+                                  lastDate: DateTime(2200),
+                                );
+                                if (picked != null) {
+                                  setState(() {
+                                    _until = Day.fromDateTime(picked);
+                                    _end = _EndMode.until;
+                                  });
+                                }
+                              },
+                              child: Text(formatDayShort(context, _until)),
+                            ),
                           ),
                         ],
                       ),

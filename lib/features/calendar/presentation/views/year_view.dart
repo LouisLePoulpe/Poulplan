@@ -165,7 +165,10 @@ class _MiniDay extends StatelessWidget {
       child: Container(
         alignment: Alignment.center,
         decoration: isToday
-            ? BoxDecoration(color: scheme.primary, shape: BoxShape.circle)
+            ? BoxDecoration(
+                color: scheme.secondaryContainer,
+                shape: BoxShape.circle,
+              )
             : null,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -173,7 +176,7 @@ class _MiniDay extends StatelessWidget {
             Text(
               '${day.day}',
               style: theme.textTheme.labelSmall?.copyWith(
-                color: isToday ? scheme.onPrimary : null,
+                color: isToday ? scheme.onSecondaryContainer : null,
                 fontWeight: busy ? FontWeight.bold : null,
               ),
             ),
@@ -182,7 +185,7 @@ class _MiniDay extends StatelessWidget {
                 width: 4,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: isToday ? scheme.onPrimary : scheme.primary,
+                  color: isToday ? scheme.onSecondaryContainer : scheme.primary,
                   shape: BoxShape.circle,
                 ),
               ),

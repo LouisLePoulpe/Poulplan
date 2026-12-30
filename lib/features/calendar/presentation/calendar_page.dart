@@ -4,11 +4,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:poul_commun/poul_commun.dart';
 
 import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_router.dart';
 import '../../../core/time/device_time_zone.dart';
 import '../../../data/providers.dart';
+import '../../../domain/calendar/day.dart';
+import '../../../domain/entities/calendar_event.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../event_editor/presentation/quick_create.dart';
 import '../providers/calendar_providers.dart';
@@ -57,119 +60,121 @@ class CalendarPage extends ConsumerWidget {
       CalendarViewType.agenda => const AgendaView(),
     };
 
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => step(-1),
-        const SingleActivator(LogicalKeyboardKey.pageUp): () => step(-1),
-        const SingleActivator(LogicalKeyboardKey.arrowRight): () => step(1),
-        const SingleActivator(LogicalKeyboardKey.pageDown): () => step(1),
-        const SingleActivator(LogicalKeyboardKey.keyT): focused.goToToday,
-        const SingleActivator(LogicalKeyboardKey.keyN): () =>
-            showQuickCreate(context, ref, day: ref.read(focusedDayProvider)),
-        for (final (i, d) in destinations.indexed)
-          SingleActivator(LogicalKeyboardKey(0x31 + i)): () =>
-              views.select(d.$1),
-        const SingleActivator(LogicalKeyboardKey.comma, control: true): () =>
-            context.push(Routes.settings),
-        const SingleActivator(LogicalKeyboardKey.keyF, control: true): () =>
-            context.push(Routes.search),
-      },
-      child: Focus(
-        autofocus: true,
-        child: Scaffold(
-          appBar: AppBar(
-            titleSpacing: 4,
-            title: Row(
-              children: [
-                IconButton(
-                  tooltip: l10n.previous,
-                  icon: const Icon(Icons.chevron_left),
-                  onPressed: () => step(-1),
-                ),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(_title(context, ref, view)),
+    return AccountBuilder(
+      account: ref.watch(accountProvider),
+      builder: (context, account) => CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.arrowLeft): () => step(-1),
+          const SingleActivator(LogicalKeyboardKey.pageUp): () => step(-1),
+          const SingleActivator(LogicalKeyboardKey.arrowRight): () => step(1),
+          const SingleActivator(LogicalKeyboardKey.pageDown): () => step(1),
+          const SingleActivator(LogicalKeyboardKey.keyT): focused.goToToday,
+          const SingleActivator(LogicalKeyboardKey.keyN): () =>
+              showQuickCreate(context, ref, day: ref.read(focusedDayProvider)),
+          for (final (i, d) in destinations.indexed)
+            SingleActivator(LogicalKeyboardKey(0x31 + i)): () =>
+                views.select(d.$1),
+          const SingleActivator(LogicalKeyboardKey.comma, control: true): () =>
+              context.push(Routes.settings),
+          const SingleActivator(LogicalKeyboardKey.keyF, control: true): () =>
+              context.push(Routes.search),
+        },
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            appBar: PoulHeader(
+              app: PoulApp.plan,
+              title: _title(context, ref, view),
+              subtitle: _subtitle(context, ref, view),
+              compact: wide,
+              textScale: MediaQuery.textScalerOf(context).scale(1),
+              onFamily: () => FamilyPage.open(context, PoulApp.plan),
+              look: account != null && account.signedIn ? account.poulpe : null,
+              onAccount: account == null
+                  ? null
+                  : () => context.push(Routes.account),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (ref.watch(focusedDayProvider) != ref.watch(todayProvider))
+                    IconButton(
+                      tooltip: l10n.today,
+                      icon: const Icon(Icons.today_outlined),
+                      onPressed: focused.goToToday,
+                    ),
+                  PoulArrows(
+                    previousLabel: l10n.previous,
+                    nextLabel: l10n.next,
+                    onPrevious: () => step(-1),
+                    onNext: () => step(1),
                   ),
+                ],
+              ),
+              actions: [
+                const _SyncIndicator(),
+                IconButton(
+                  tooltip: l10n.search,
+                  icon: const Icon(Icons.search),
+                  onPressed: () => context.push(Routes.search),
                 ),
                 IconButton(
-                  tooltip: l10n.next,
-                  icon: const Icon(Icons.chevron_right),
-                  onPressed: () => step(1),
+                  tooltip: l10n.settings,
+                  icon: const Icon(Icons.settings_outlined),
+                  onPressed: () => context.push(Routes.settings),
                 ),
+                if (kDebugMode) const _DebugMenu(),
               ],
             ),
-            actions: [
-              const _SyncIndicator(),
-              IconButton(
-                tooltip: l10n.search,
-                icon: const Icon(Icons.search),
-                onPressed: () => context.push(Routes.search),
+            floatingActionButton: FloatingActionButton(
+              tooltip: l10n.newEvent,
+              onPressed: () => showQuickCreate(
+                context,
+                ref,
+                day: ref.read(focusedDayProvider),
               ),
-              IconButton(
-                tooltip: l10n.today,
-                icon: const Icon(Icons.today),
-                onPressed: focused.goToToday,
-              ),
-              IconButton(
-                tooltip: l10n.settings,
-                icon: const Icon(Icons.settings_outlined),
-                onPressed: () => context.push(Routes.settings),
-              ),
-              if (kDebugMode) const _DebugMenu(),
-            ],
-          ),
-          floatingActionButton: FloatingActionButton(
-            tooltip: l10n.newEvent,
-            onPressed: () => showQuickCreate(
-              context,
-              ref,
-              day: ref.read(focusedDayProvider),
+              child: const Icon(Icons.add),
             ),
-            child: const Icon(Icons.add),
-          ),
-          bottomNavigationBar: wide
-              ? null
-              : NavigationBar(
-                  height: 64,
-                  selectedIndex: view.index,
-                  onDestinationSelected: (i) =>
-                      views.select(CalendarViewType.values[i]),
-                  destinations: [
-                    for (final d in destinations)
-                      NavigationDestination(icon: Icon(d.$2), label: d.$3),
-                  ],
-                ),
-          body: SafeArea(
-            top: false,
-            child: Row(
-              children: [
-                if (wide) ...[
-                  NavigationRail(
-                    labelType: NavigationRailLabelType.all,
+            bottomNavigationBar: wide
+                ? null
+                : PoulNavBar(
                     selectedIndex: view.index,
-                    onDestinationSelected: (i) =>
-                        views.select(CalendarViewType.values[i]),
+                    onSelected: (i) => views.select(CalendarViewType.values[i]),
                     destinations: [
                       for (final d in destinations)
-                        NavigationRailDestination(
-                          icon: Icon(d.$2),
-                          label: Text(d.$3),
-                        ),
+                        NavigationDestination(icon: Icon(d.$2), label: d.$3),
                     ],
                   ),
-                  const VerticalDivider(width: 1),
-                ],
-                Expanded(
-                  child: _Swipeable(
-                    enabled:
-                        view != CalendarViewType.agenda &&
-                        view != CalendarViewType.year,
-                    onSwipe: step,
-                    child: body,
+            body: SafeArea(
+              top: false,
+              child: Row(
+                children: [
+                  if (wide) ...[
+                    NavigationRail(
+                      labelType: NavigationRailLabelType.all,
+                      selectedIndex: view.index,
+                      onDestinationSelected: (i) =>
+                          views.select(CalendarViewType.values[i]),
+                      destinations: [
+                        for (final d in destinations)
+                          NavigationRailDestination(
+                            icon: Icon(d.$2),
+                            label: Text(d.$3),
+                          ),
+                      ],
+                    ),
+                    const VerticalDivider(width: 1),
+                  ],
+                  Expanded(
+                    child: _Swipeable(
+                      enabled:
+                          view != CalendarViewType.agenda &&
+                          view != CalendarViewType.year,
+                      onSwipe: step,
+                      child: body,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -182,7 +187,13 @@ class CalendarPage extends ConsumerWidget {
     final day = ref.watch(focusedDayProvider);
     switch (view) {
       case CalendarViewType.day:
-        return formatDayLong(context, day);
+        // The year only when it is another one.
+        return day.year == ref.watch(todayProvider).year
+            ? toBeginningOfSentenceCase(
+                DateFormat.MMMMEEEEd(locale).format(day.toLocalMidnight()),
+                locale,
+              )
+            : formatDayLong(context, day);
       case CalendarViewType.week:
         final start = ref.watch(weekStartProvider);
         final end = start.addDays(6);
@@ -199,9 +210,40 @@ class CalendarPage extends ConsumerWidget {
       case CalendarViewType.year:
         return '${day.year}';
       case CalendarViewType.agenda:
-        return AppLocalizations.of(context)
-            .agendaFrom(formatDayShort(context, day));
+        return AppLocalizations.of(context).viewAgenda;
     }
+  }
+
+  /// How much there is in the shown period, holidays and birthdays apart.
+  String _subtitle(BuildContext context, WidgetRef ref, CalendarViewType view) {
+    final l10n = AppLocalizations.of(context);
+    final day = ref.watch(focusedDayProvider);
+    final (first, last) = switch (view) {
+      CalendarViewType.agenda => (day, day),
+      CalendarViewType.day => (day, day),
+      CalendarViewType.week => (
+        ref.watch(weekStartProvider),
+        ref.watch(weekStartProvider).addDays(6),
+      ),
+      CalendarViewType.month => (
+        day.firstDayOfMonth,
+        day.firstDayOfMonth.addMonths(1).addDays(-1),
+      ),
+      CalendarViewType.year => (Day(day.year, 1, 1), Day(day.year, 12, 31)),
+    };
+    if (view == CalendarViewType.agenda) {
+      return l10n.agendaFrom(formatDayShort(context, day));
+    }
+    final byDay =
+        ref.watch(eventsByDayProvider((first: first, last: last))).value ??
+        const {};
+    return l10n.eventCount(
+      {
+        for (final events in byDay.values)
+          for (final e in events)
+            if (e.kind == EventKind.event) e.id,
+      }.length,
+    );
   }
 }
 

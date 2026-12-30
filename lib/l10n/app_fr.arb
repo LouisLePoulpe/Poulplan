@@ -1,6 +1,6 @@
 {
   "@@locale": "fr",
-  "appTitle": "Poulplan",
+  "appTitle": "PoulPlan",
   "today": "Aujourd'hui",
   "settings": "Paramètres",
   "settingsAppearance": "Apparence",
@@ -11,7 +11,7 @@
   "settingsCalendar": "Calendrier",
   "settingsFirstDayOfWeek": "Premier jour de la semaine",
   "settingsAbout": "À propos",
-  "aboutDescription": "Calendrier personnel de l'écosystème Poulapp. Libre (GPL-3.0), utilisable sans compte ni connexion.",
+  "aboutDescription": "Calendrier personnel de l'écosystème PoulApp. Libre (GPL-3.0), utilisable sans compte ni connexion.",
   "aboutLicenses": "Licences des composants",
   "moreEvents": "+{count}",
   "@moreEvents": {
@@ -32,6 +32,14 @@
   "viewYear": "Année",
   "viewAgenda": "Agenda",
   "agendaFrom": "À partir du {day}",
+  "eventCount": "{count, plural, =0{Rien de prévu} other{{count} rendez-vous}}",
+  "@eventCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "agendaEmpty": "Aucun événement jusqu'au {day}.",
   "agendaShowMore": "Afficher plus",
   "newEvent": "Nouvel événement",
@@ -210,18 +218,18 @@
       }
     }
   },
-  "cloud": "Cloud Poulapp",
-  "account": "Compte Poulapp",
+  "cloud": "Cloud PoulApp",
+  "account": "Compte PoulApp",
   "accountSubtitle": "Synchronisation facultative entre vos appareils",
-  "cloudNotConfigured": "Cette version de Poulplan n'est pas reliée au cloud Poulapp. Toutes vos données restent sur cet appareil.",
-  "signInExplanation": "Connectez-vous pour synchroniser votre calendrier entre vos appareils. Sans compte, Poulplan fonctionne entièrement sur cet appareil.",
+  "cloudNotConfigured": "Cette version de PoulPlan n'est pas reliée au cloud PoulApp. Toutes vos données restent sur cet appareil.",
+  "signInExplanation": "Connectez-vous pour synchroniser votre calendrier entre vos appareils. Sans compte, PoulPlan fonctionne entièrement sur cet appareil.",
   "fieldEmail": "Adresse e-mail",
   "fieldPassword": "Mot de passe",
   "signIn": "Se connecter",
-  "signInNoAccess": "Ce compte n'a pas accès à Poulplan.",
+  "signInNoAccess": "Ce compte n'a pas accès à PoulPlan.",
   "signInWrongCredentials": "Adresse ou mot de passe incorrect.",
   "signInNetworkError": "Connexion impossible. Vérifiez le réseau et réessayez.",
-  "signedInPoulapp": "Connecté au cloud Poulapp",
+  "signedInPoulapp": "Connecté au cloud PoulApp",
   "syncInProgress": "Synchronisation…",
   "syncOffline": "Hors ligne — les modifications seront envoyées plus tard",
   "syncDoneAt": "Synchronisé à {time}",
@@ -285,10 +293,10 @@
   "notificationsTestSubtitle": "Affiche une notification tout de suite",
   "notificationsTestSent": "Notification de test envoyée",
   "settingsRunInBackground": "Continuer en arrière-plan",
-  "settingsRunInBackgroundSubtitle": "Fermer la fenêtre garde Poulplan actif pour les rappels",
+  "settingsRunInBackgroundSubtitle": "Fermer la fenêtre garde PoulPlan actif pour les rappels",
   "settingsAutostart": "Lancer à l'ouverture de session",
-  "settingsAutostartSubtitle": "Poulplan démarre sans fenêtre pour afficher les rappels",
-  "quitApp": "Quitter Poulplan",
+  "settingsAutostartSubtitle": "PoulPlan démarre sans fenêtre pour afficher les rappels",
+  "quitApp": "Quitter PoulPlan",
   "quitAppSubtitle": "Plus aucun rappel tant que l'application n'est pas relancée",
   "signInServerError": "Le serveur a refusé la connexion : {message}",
   "@signInServerError": {
@@ -314,7 +322,7 @@
       }
     }
   },
-  "backupCloudAuto": "Aussi dans le cloud Poulapp",
+  "backupCloudAuto": "Aussi dans le cloud PoulApp",
   "backupCloudAutoSubtitle": "Les {count} dernières, quand vous êtes connecté",
   "@backupCloudAutoSubtitle": {
     "placeholders": {
@@ -359,7 +367,7 @@
     }
   },
   "backupDone": "Sauvegarde effectuée",
-  "backupInvalid": "Ce fichier n'est pas une sauvegarde Poulplan valide",
+  "backupInvalid": "Ce fichier n'est pas une sauvegarde PoulPlan valide",
   "operationFailed": "Échec : {error}",
   "@operationFailed": {
     "placeholders": {
@@ -404,6 +412,7 @@
   "attachmentKeepOffline": "Garder sur cet appareil",
   "attachmentOnDevice": "Sur cet appareil",
   "attachmentInCloud": "Dans le cloud",
+  "attachmentElsewhere": "Sur l'appareil où il a été ajouté",
   "attachmentKept": "Gardée sur cet appareil",
   "attachmentPending": "Ajoutée à l'enregistrement",
   "recurrenceStartDate": "Début de la répétition",
@@ -417,7 +426,7 @@
     }
   },
   "recurrenceNoEnd": "Sans fin",
-  "lockTitle": "Poulplan est verrouillé",
+  "lockTitle": "PoulPlan est verrouillé",
   "lockEnterPin": "Code",
   "lockUnlock": "Déverrouiller",
   "lockWrongPin": "Code incorrect",
@@ -430,7 +439,7 @@
     }
   },
   "lockBiometric": "Empreinte, visage ou verrouillage de l'appareil",
-  "lockBiometricReason": "Déverrouiller Poulplan",
+  "lockBiometricReason": "Déverrouiller PoulPlan",
   "securitySection": "Sécurité",
   "lockSetting": "Verrouillage par code",
   "lockSettingSubtitle": "Code de 4 à 8 chiffres demandé à l'ouverture",
@@ -458,7 +467,7 @@
   "storageAttachments": "Pièces jointes sur cet appareil",
   "storageBackups": "Sauvegardes locales",
   "storageFree": "Espace libre sur l'appareil",
-  "storageTotal": "Total utilisé par Poulplan",
+  "storageTotal": "Total utilisé par PoulPlan",
   "storageFreeAttachments": "Libérer les pièces jointes déjà dans le cloud",
   "storageFreeAttachmentsSubtitle": "{size} — téléchargées de nouveau à l'ouverture",
   "@storageFreeAttachmentsSubtitle": {
@@ -485,7 +494,7 @@
       }
     }
   },
-  "storageLow": "Espace presque plein : Poulplan peut libérer {size}",
+  "storageLow": "Espace presque plein : PoulPlan peut libérer {size}",
   "@storageLow": {
     "placeholders": {
       "size": {
