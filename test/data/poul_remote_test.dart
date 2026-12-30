@@ -195,9 +195,13 @@ void main() {
   test('restarted without news: nothing is read again nor sent', () async {
     await a.add('Repas');
     await signIn();
+    // What each of them still had to send does not count.
+    await until(
+      () => [a, b].every((device) => !device.account.personal.hasUnsent),
+    );
+    final files = server.tables['poul_fichiers']!.length;
     a = await a.restart(server);
     await until(() => a.status.lastSync != null);
-    final files = server.tables['poul_fichiers']!.length;
     final report = await a.db.select(a.db.syncMeta).get();
     expect(report.where((m) => m.dirty), isEmpty);
     await a.sync.syncNow();

@@ -1,5 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -405,6 +406,50 @@ void main() {
     final moved = (await allEvents(tester)).single;
     expect(moved.start, DateTime.utc(2026, 11, 3, 14));
     expect(moved.end, DateTime.utc(2026, 11, 3, 15));
+    await unmount(tester);
+  });
+
+  testWidgets('hours and events of the day take off under the header', (
+    tester,
+  ) async {
+    await pumpApp(tester, size: const Size(1100, 700));
+    await insert(
+      tester,
+      'Réunion',
+      DateTime.utc(2026, 11, 3, 9),
+      DateTime.utc(2026, 11, 3, 10),
+    );
+    await selectView(tester, 'Jour');
+    final line = tester.getRect(find.byType(PoulHeader)).bottom;
+    // It opens at 7 o'clock; what is before has already gone.
+    expect(find.text('07:00').hitTestable(), findsOneWidget);
+
+    Set<double> turned() => {
+      for (final layer in tester.layers.whereType<TransformLayer>())
+        if (layer.transform!.storage[1].abs() > .05)
+          layer.transform!.storage[1],
+    };
+    final finger = await tester.startGesture(const Offset(600, 600));
+    var seen = 0;
+    for (var i = 0; i < 24; i++) {
+      await finger.moveBy(const Offset(0, -15));
+      await tester.pump(const Duration(milliseconds: 16));
+      if (turned().isNotEmpty) seen++;
+    }
+    expect(seen, greaterThan(10));
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(turned(), isEmpty);
+    expect(tester.getRect(find.text('Réunion')).bottom, lessThan(line + 60));
+
+    // Back at the top of the day, everything has landed, and opens.
+    await tester.dragFrom(const Offset(600, 300), const Offset(0, 330));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Réunion'));
+    await tester.pump(doubleTapWait);
+    await tester.pumpAndSettle();
+    expect(find.byType(PoulScaffold), findsWidgets);
+    expect(find.text('Jour'), findsNothing);
     await unmount(tester);
   });
 

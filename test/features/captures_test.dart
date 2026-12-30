@@ -105,6 +105,15 @@ void main() {
         await tester.tap(find.text(view).last);
         await tester.pumpAndSettle();
         await capture(tester, '$folder/$view');
+        if (view != 'Jour') continue;
+        final finger = await tester.startGesture(const Offset(200, 600));
+        for (var i = 1; i <= 24; i++) {
+          await finger.moveBy(const Offset(0, -12));
+          await tester.pump(const Duration(milliseconds: 16));
+          if (i % 8 == 0) await capture(tester, '$folder/$view-envol-$i');
+        }
+        await finger.up();
+        await tester.pumpAndSettle();
       }
       await tester.tap(find.byTooltip('Nouvel événement'));
       await tester.pumpAndSettle();

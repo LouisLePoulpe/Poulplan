@@ -60,17 +60,26 @@ class _RemindersSettingsState extends ConsumerState<RemindersSettings> {
           leading: const Icon(Icons.alarm),
           title: Text(l10n.settingsDefaultReminder),
           subtitle: Text(l10n.settingsDefaultReminderSubtitle),
-          trailing: DropdownButton<int?>(
-            value: settings.defaultReminder,
-            onChanged: repository.setDefaultReminder,
-            items: [
-              DropdownMenuItem(value: null, child: Text(l10n.noReminder)),
-              for (final minutes in const [0, 5, 10, 15, 30, 60])
-                DropdownMenuItem(
-                  value: minutes,
-                  child: Text(describeReminder(minutes, allDay: false)),
-                ),
-            ],
+          // With large letters, it must leave some room for the title.
+          trailing: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * .45,
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: DropdownButton<int?>(
+                value: settings.defaultReminder,
+                onChanged: repository.setDefaultReminder,
+                items: [
+                  DropdownMenuItem(value: null, child: Text(l10n.noReminder)),
+                  for (final minutes in const [0, 5, 10, 15, 30, 60])
+                    DropdownMenuItem(
+                      value: minutes,
+                      child: Text(describeReminder(minutes, allDay: false)),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
         if (NotificationService.supported)

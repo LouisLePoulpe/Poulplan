@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:poul_commun/poul_commun.dart';
 
 import '../../../../core/format/formatters.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -25,7 +26,9 @@ const _hourHeight = 52.0;
 const _gutterWidth = 52.0;
 const _allDayRowMaxChips = 3;
 
-/// Day (1 column) and week (7 columns) views on a 24 h time grid.
+/// Day (1 column) and week (7 columns) views on a 24 h time grid. In the day,
+/// hours and events fly away under the header; in the week, the days stay
+/// above the grid and it only scrolls.
 class TimeGridView extends ConsumerStatefulWidget {
   const TimeGridView({super.key, required this.dayCount});
 
@@ -69,63 +72,133 @@ class _TimeGridViewState extends ConsumerState<TimeGridView> {
         const {};
     final today = ref.watch(todayProvider);
     final toLocal = ref.watch(localTimeProvider);
-    final theme = Theme.of(context);
+    final oneDay = days.length == 1;
 
-    return Column(
-      children: [
-        // One day: the title of the screen already says which.
-        if (days.length > 1) _Header(days: days, today: today),
-        _AllDayRow(days: days, eventsByDay: eventsByDay),
-        const Divider(height: 1),
-        Expanded(
-          child: SingleChildScrollView(
-            controller: _scroll,
-            child: SizedBox(
-              height: 24 * _hourHeight,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(
-                    width: _gutterWidth,
-                    child: Stack(
-                      children: [
-                        for (var h = 1; h < 24; h++)
-                          Positioned(
-                            top: h * _hourHeight - 8,
-                            right: 6,
-                            child: Text(
-                              formatMinutes(h * 60),
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                      ],
+    final grid = SizedBox(
+      height: 24 * _hourHeight,
+      child: Stack(
+        children: [
+          for (var h = 1; h < 24; h++)
+            Positioned(
+              top: h * _hourHeight - _HourMark.middle,
+              left: 0,
+              right: 0,
+              child: Fly.item(h, _HourMark(h, line: oneDay)),
+            ),
+          Positioned.fill(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(width: _gutterWidth),
+                for (final day in days)
+                  Expanded(
+                    child: _DayColumn(
+                      day: day,
+                      events: (eventsByDay[day] ?? const [])
+                          .where((e) => !e.allDay)
+                          .toList(),
+                      nowMinute: day == today
+                          ? () {
+                              final local = toLocal(_now);
+                              return local.hour * 60 + local.minute;
+                            }()
+                          : null,
+                      hourLines: !oneDay,
                     ),
                   ),
-                  for (final day in days)
-                    Expanded(
-                      child: _DayColumn(
-                        day: day,
-                        events: (eventsByDay[day] ?? const [])
-                            .where((e) => !e.allDay)
-                            .toList(),
-                        nowMinute: day == today
-                            ? () {
-                                final local = toLocal(_now);
-                                return local.hour * 60 + local.minute;
-                              }()
-                            : null,
-                      ),
-                    ),
-                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return PoulAbove(
+      above: [
+        // One day: the title of the screen already says which.
+        if (!oneDay) _Header(days: days, today: today),
+        _AllDayRow(days: days, eventsByDay: eventsByDay),
+        const Divider(height: 1),
+      ],
+      child: oneDay
+          ? PoulScroll(
+              controller: _scroll,
+              slivers: [SliverToBoxAdapter(child: grid)],
+            )
+          : SingleChildScrollView(controller: _scroll, child: grid),
+    );
+  }
+}
+
+/// An hour in the margin and, for a single day, its [line] across the page.
+class _HourMark extends StatelessWidget {
+  const _HourMark(this.hour, {required this.line});
+
+  final int hour;
+  final bool line;
+
+  /// From its top to the line.
+  static const middle = 8.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: _gutterWidth,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Text(
+              formatMinutes(hour * 60),
+              textAlign: TextAlign.end,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ),
         ),
+        if (line)
+          Expanded(
+            child: CustomPaint(
+              size: const Size.fromHeight(2 * middle),
+              painter: _HourPainter(
+                hour,
+                line: theme.dividerColor,
+                pixelRatio: MediaQuery.devicePixelRatioOf(context),
+              ),
+            ),
+          ),
       ],
     );
   }
+}
+
+class _HourPainter extends CustomPainter {
+  const _HourPainter(this.hour, {required this.line, required this.pixelRatio});
+
+  final int hour;
+  final Color line;
+  final double pixelRatio;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // On the pixel grid of the whole day, as in [_GridPainter].
+    final at = hour * _hourHeight;
+    final y = snapToPixel(at, pixelRatio) - at + _HourMark.middle;
+    canvas.drawLine(
+      Offset(0, y),
+      Offset(size.width, y),
+      Paint()
+        ..color = line
+        ..strokeWidth = 1 / pixelRatio,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_HourPainter old) =>
+      old.hour != hour || old.line != line || old.pixelRatio != pixelRatio;
 }
 
 class _Header extends ConsumerWidget {
@@ -359,11 +432,15 @@ class _DayColumn extends ConsumerWidget {
     required this.day,
     required this.events,
     required this.nowMinute,
+    required this.hourLines,
   });
 
   final Day day;
   final List<CalendarEvent> events;
   final int? nowMinute;
+
+  /// Painted here, or by the [_HourMark]s that fly away.
+  final bool hourLines;
 
   int _minuteAt(double dy) => snapMinutes((dy / _hourHeight * 60).round());
 
@@ -407,6 +484,7 @@ class _DayColumn extends ConsumerWidget {
                     painter: _GridPainter(
                       line: theme.dividerColor,
                       pixelRatio: MediaQuery.devicePixelRatioOf(context),
+                      hours: hourLines,
                       highlight: candidates.isNotEmpty
                           ? theme.colorScheme.primaryContainer.withValues(
                               alpha: 0.3,
@@ -426,11 +504,14 @@ class _DayColumn extends ConsumerWidget {
                         height: (to - from) / 60 * _hourHeight,
                         left: width * p.column / p.columns,
                         width: width / p.columns,
-                        child: _TravelTile(
-                          event: p.event,
-                          before: before,
-                          narrow: width / p.columns < 90,
-                          height: (to - from) / 60 * _hourHeight,
+                        child: Fly(
+                          toLeft: p.column.isEven,
+                          child: _TravelTile(
+                            event: p.event,
+                            before: before,
+                            narrow: width / p.columns < 90,
+                            height: (to - from) / 60 * _hourHeight,
+                          ),
                         ),
                       ),
                 for (final p in positioned)
@@ -439,15 +520,18 @@ class _DayColumn extends ConsumerWidget {
                     height: (p.endMinute - p.startMinute) / 60 * _hourHeight,
                     left: width * p.column / p.columns,
                     width: width / p.columns,
-                    child: _TimedEventTile(
-                      event: p.event,
-                      day: day,
-                      overlapping: overlapping.contains(p.event.id),
-                      joinTop: p.blockStart < p.startMinute,
-                      joinBottom: p.blockEnd > p.endMinute,
-                      size: Size(
-                        width / p.columns,
-                        (p.endMinute - p.startMinute) / 60 * _hourHeight,
+                    child: Fly(
+                      toLeft: p.column.isEven,
+                      child: _TimedEventTile(
+                        event: p.event,
+                        day: day,
+                        overlapping: overlapping.contains(p.event.id),
+                        joinTop: p.blockStart < p.startMinute,
+                        joinBottom: p.blockEnd > p.endMinute,
+                        size: Size(
+                          width / p.columns,
+                          (p.endMinute - p.startMinute) / 60 * _hourHeight,
+                        ),
                       ),
                     ),
                   ),
@@ -456,7 +540,7 @@ class _DayColumn extends ConsumerWidget {
                     top: nowMinute! / 60 * _hourHeight - 4,
                     left: 0,
                     right: 0,
-                    child: const IgnorePointer(child: _NowLine()),
+                    child: const IgnorePointer(child: Fly(child: _NowLine())),
                   ),
               ],
             );
@@ -708,10 +792,16 @@ class _TimedEventTile extends ConsumerWidget {
 }
 
 class _GridPainter extends CustomPainter {
-  _GridPainter({required this.line, required this.pixelRatio, this.highlight});
+  _GridPainter({
+    required this.line,
+    required this.pixelRatio,
+    required this.hours,
+    this.highlight,
+  });
 
   final Color line;
   final double pixelRatio;
+  final bool hours;
   final Color? highlight;
 
   @override
@@ -724,7 +814,7 @@ class _GridPainter extends CustomPainter {
     final paint = Paint()
       ..color = line
       ..strokeWidth = 1 / pixelRatio;
-    for (var h = 0; h <= 24; h++) {
+    for (var h = 0; h <= 24; h += hours ? 1 : 24) {
       final y = snapToPixel(h * _hourHeight, pixelRatio);
       canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
     }
@@ -735,6 +825,7 @@ class _GridPainter extends CustomPainter {
   @override
   bool shouldRepaint(_GridPainter old) =>
       old.line != line ||
+      old.hours != hours ||
       old.highlight != highlight ||
       old.pixelRatio != pixelRatio;
 }
