@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:poul_commun/poul_commun.dart';
 
 import '../../../data/maps/map_tiles.dart';
 import '../../../domain/geo/geo.dart';
@@ -90,7 +91,7 @@ class _ZonePageState extends ConsumerState<ZonePage> {
         : countTiles(bounds, minZoom: 0, maxZoom: OpenFreeMap.maxZoom);
     final tooLarge = count != null && count > maxZoneTiles;
     final progress = _progress;
-    return Scaffold(
+    return PoulScaffold(
       appBar: AppBar(title: Text(l10n.offlineZoneAdd)),
       body: Column(
         children: [

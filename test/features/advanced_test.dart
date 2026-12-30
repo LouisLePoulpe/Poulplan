@@ -172,7 +172,11 @@ void main() {
     await tester.tap(find.text('Toutes les semaines le mardi'));
     await tester.pumpAndSettle();
     expect(find.text('Début de la répétition'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const ValueKey('recurrence-end')));
+    await Scrollable.ensureVisible(
+      tester.element(find.byKey(const ValueKey('recurrence-end'))),
+      alignment: .5,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('recurrence-end')));
     await tester.pumpAndSettle();
     // The picker opens on 3 December 2026.

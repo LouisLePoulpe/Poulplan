@@ -16,7 +16,7 @@ class CategoriesPage extends ConsumerWidget {
     final categories = ref.watch(categoriesProvider).value ?? const [];
     final repository = ref.read(categoryRepositoryProvider);
 
-    return Scaffold(
+    return PoulScaffold(
       appBar: AppBar(title: Text(l10n.categories)),
       floatingActionButton: FloatingActionButton.extended(
         icon: const Icon(Icons.add),

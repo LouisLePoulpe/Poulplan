@@ -15,7 +15,7 @@ Propriétaire : Louis (francophone, style direct et pratique). **Réponds en fra
 - **Dans l'écosystème PoulApp** (décision de Louis, 2026-12-30, qui remplace « aucun lien avec Poulpoints ») : même style, même poulpe, même compte ; les tâches datées de PoulPoints et les repas de PoulPitance peuvent s'afficher ici, en lecture, par l'espace privé chiffré de la personne. Code commun copié dans `poulapp/`, **modifié seulement dans `~/dev/PoulApp`** puis recopié avec `outils/copier.sh`.
 - **Cloud facultatif, un seul à la fois** : le compte PoulApp (serveur commun, tout chiffré avant l'envoi) quand la version est construite avec `POUL_URL` et `POUL_KEY`, sinon Supabase comme avant. Un projet Supabase est mutualisé entre apps : tables préfixées `poulplan_`, RLS par utilisateur, table `poulapp_access` pour l'accès par application, inscription publique désactivée. Aucune clé secrète dans le dépôt (le `anon key` est public, jamais la `service_role`).
 - **Open source, compatible F-Droid** : licence GPL-3.0, aucune dépendance propriétaire (pas de Google Play Services, pas de Firebase, pas de pub/tracking). Vérifie la licence de chaque nouvelle dépendance avant de l'ajouter.
-- Thèmes clair/sombre/système. Identité visuelle : celle de la famille (`poul_commun` : thème, en-tête à vagues, poulpe à tête de calendrier), validée par Louis le 2026-12-30 ; ne pas inventer d'autre logo.
+- Thèmes clair/sombre/système. Identité visuelle : celle de la famille (`poul_commun` : thème, en-tête et sa ligne d'envol, poulpe à tête de calendrier), validée par Louis le 2026-12-30 ; ne pas inventer d'autre logo.
 - Langue de l'interface : français d'abord (intl prêt pour d'autres langues).
 
 ## Stack

@@ -18,7 +18,7 @@ class ConflictsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final conflicts = ref.watch(syncConflictsProvider).value ?? const [];
-    return Scaffold(
+    return PoulScaffold(
       appBar: AppBar(title: Text(l10n.conflictsTitle)),
       body: conflicts.isEmpty
           ? Center(child: Text(l10n.conflictsNone))

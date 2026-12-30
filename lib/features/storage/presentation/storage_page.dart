@@ -27,7 +27,7 @@ class StoragePage extends ConsumerWidget {
         ..showSnackBar(SnackBar(content: Text(l10n.storageFreed(size(freed)))));
     }
 
-    return Scaffold(
+    return PoulScaffold(
       appBar: AppBar(title: Text(l10n.storageTitle)),
       body: switch (report) {
         AsyncData(:final value) => PoulList(

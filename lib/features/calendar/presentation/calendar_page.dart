@@ -81,7 +81,7 @@ class CalendarPage extends ConsumerWidget {
         },
         child: Focus(
           autofocus: true,
-          child: Scaffold(
+          child: PoulScaffold(
             appBar: PoulHeader(
               app: PoulApp.plan,
               title: _title(context, ref, view),

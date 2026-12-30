@@ -25,7 +25,7 @@ class SettingsPage extends ConsumerWidget {
       Localizations.localeOf(context).toString(),
     );
 
-    return Scaffold(
+    return PoulScaffold(
       appBar: AppBar(title: Text(l10n.settings)),
       body: PoulList(
         padding: const EdgeInsets.only(top: 6, bottom: 32),

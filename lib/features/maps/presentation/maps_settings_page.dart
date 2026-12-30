@@ -36,7 +36,7 @@ class MapsSettingsPage extends ConsumerWidget {
       child: PoulSection(title),
     );
 
-    return Scaffold(
+    return PoulScaffold(
       appBar: AppBar(title: Text(l10n.mapsSettings)),
       body: PoulList(
         children: [

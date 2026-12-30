@@ -73,7 +73,7 @@ class BirthdaysPage extends ConsumerWidget {
     final repository = ref.read(birthdayRepositoryProvider);
     final dayMonth = DateFormat.MMMMd(localeOf(context));
 
-    return Scaffold(
+    return PoulScaffold(
       appBar: AppBar(
         title: Text(l10n.birthdays),
         actions: [

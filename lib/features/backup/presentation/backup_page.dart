@@ -172,7 +172,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
       ),
     );
 
-    return Scaffold(
+    return PoulScaffold(
       appBar: AppBar(
         title: Text(l10n.backupsTitle),
         bottom: _busy

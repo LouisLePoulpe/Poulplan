@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:poul_commun/poul_commun.dart';
 
 import '../../../data/providers.dart';
 import '../../../domain/geo/routing.dart';
@@ -20,7 +21,7 @@ class EventMapPage extends ConsumerWidget {
     final event = ref.watch(_eventProvider(eventId)).value;
     final route = ref.watch(routeForEventProvider(eventId)).value;
     final destination = event?.placePoint ?? route?.destination;
-    return Scaffold(
+    return PoulScaffold(
       appBar: AppBar(
         title: Text(event?.title ?? l10n.mapTitle),
         actions: [

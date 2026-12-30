@@ -216,7 +216,7 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     if (_notFound) {
-      return Scaffold(
+      return PoulScaffold(
         appBar: AppBar(),
         body: Center(child: Text(l10n.eventNotFound)),
       );
@@ -493,7 +493,7 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
         const SingleActivator(LogicalKeyboardKey.keyS, control: true): _save,
         const SingleActivator(LogicalKeyboardKey.escape): () => context.pop(),
       },
-      child: Scaffold(
+      child: PoulScaffold(
         appBar: AppBar(
           leading: IconButton(
             tooltip: l10n.cancel,

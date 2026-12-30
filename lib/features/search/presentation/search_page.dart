@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:poul_commun/poul_commun.dart';
 
 import '../../../core/format/formatters.dart';
 import '../../../data/providers.dart';
@@ -99,7 +100,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final categories = ref.watch(categoriesProvider).value ?? const [];
     final saved = ref.watch(savedFiltersProvider).value ?? const [];
 
-    return Scaffold(
+    return PoulScaffold(
       appBar: AppBar(
         title: TextField(
           controller: _text,
@@ -119,9 +120,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
           ),
         ],
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+      body: PoulAbove(
+        above: [
           if (saved.isNotEmpty)
             SizedBox(
               height: 48,
@@ -194,28 +194,25 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             ),
           ),
           const Divider(height: 1),
-          Expanded(
-            child: _results == null
-                ? Center(child: Text(l10n.searchPrompt))
-                : FutureBuilder<List<CalendarEvent>>(
-                    future: _results,
-                    builder: (context, snapshot) {
-                      final results = snapshot.data;
-                      if (results == null) {
-                        return const Center(child: CircularProgressIndicator());
-                      }
-                      if (results.isEmpty) {
-                        return Center(child: Text(l10n.searchNoResults));
-                      }
-                      return ListView.builder(
-                        itemCount: results.length,
-                        itemBuilder: (context, i) =>
-                            _ResultTile(event: results[i]),
-                      );
-                    },
-                  ),
-          ),
         ],
+        child: _results == null
+            ? Center(child: Text(l10n.searchPrompt))
+            : FutureBuilder<List<CalendarEvent>>(
+                future: _results,
+                builder: (context, snapshot) {
+                  final results = snapshot.data;
+                  if (results == null) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (results.isEmpty) {
+                    return Center(child: Text(l10n.searchNoResults));
+                  }
+                  return PoulList.builder(
+                    itemCount: results.length,
+                    itemBuilder: (context, i) => _ResultTile(event: results[i]),
+                  );
+                },
+              ),
       ),
     );
   }

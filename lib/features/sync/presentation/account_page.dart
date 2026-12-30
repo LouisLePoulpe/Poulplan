@@ -26,7 +26,7 @@ class AccountPage extends ConsumerWidget {
         extras: [if (status.signedIn) _SyncState(status: status)],
       );
     }
-    return Scaffold(
+    return commun.PoulScaffold(
       appBar: AppBar(title: Text(l10n.account)),
       body: Center(
         child: ConstrainedBox(
