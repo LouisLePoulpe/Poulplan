@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:poul_commun/poul_commun.dart';
 
 import '../../../core/input/digits_formatter.dart';
 import '../../../core/platform/file_exchange.dart';
@@ -107,7 +108,7 @@ class BirthdaysPage extends ConsumerWidget {
       ),
       body: birthdays.isEmpty
           ? Center(child: Text(l10n.birthdaysEmpty))
-          : ListView(
+          : PoulList(
               children: [
                 for (final b in birthdays)
                   ListTile(

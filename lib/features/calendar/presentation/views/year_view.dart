@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:poul_commun/poul_commun.dart';
 
 import '../../../../core/format/formatters.dart';
 import '../../../../data/providers.dart';
@@ -35,17 +36,28 @@ class YearView extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final columns = (constraints.maxWidth / 260).floor().clamp(1, 4);
-        return GridView.builder(
-          padding: const EdgeInsets.all(8),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: 0.95,
+        return UnderWaves(
+          child: CustomScrollView(
+            slivers: [
+              UnderWaves.sliver,
+              SliverPadding(
+                padding: const EdgeInsets.all(8),
+                sliver: SliverGrid.builder(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: columns,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: 0.95,
+                  ),
+                  itemCount: 12,
+                  itemBuilder: (context, i) => _MiniMonth(
+                    month: Day(year, i + 1, 1),
+                    busyDays: busyDays,
+                  ),
+                ),
+              ),
+            ],
           ),
-          itemCount: 12,
-          itemBuilder: (context, i) =>
-              _MiniMonth(month: Day(year, i + 1, 1), busyDays: busyDays),
         );
       },
     );

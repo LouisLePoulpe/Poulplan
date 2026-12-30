@@ -27,7 +27,7 @@ class SettingsPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settings)),
-      body: ListView(
+      body: PoulList(
         padding: const EdgeInsets.only(top: 6, bottom: 32),
         children: [
           PoulGroup(

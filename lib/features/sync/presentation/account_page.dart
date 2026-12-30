@@ -31,7 +31,7 @@ class AccountPage extends ConsumerWidget {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
-          child: ListView(
+          child: commun.PoulList(
             padding: const EdgeInsets.all(16),
             children: [
               switch (status.phase) {

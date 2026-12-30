@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:poul_commun/poul_commun.dart';
 
 import '../../../core/format/formatters.dart';
 import '../../../data/providers.dart';
@@ -29,7 +30,7 @@ class StoragePage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.storageTitle)),
       body: switch (report) {
-        AsyncData(:final value) => ListView(
+        AsyncData(:final value) => PoulList(
           children: [
             if (value.lowSpace)
               MaterialBanner(

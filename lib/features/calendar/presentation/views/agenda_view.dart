@@ -57,7 +57,7 @@ class AgendaView extends ConsumerWidget {
       }
     }
 
-    return ListView(
+    return PoulList(
       padding: const EdgeInsets.only(bottom: 88),
       children: [
         if (async.hasValue && byDay.isEmpty)

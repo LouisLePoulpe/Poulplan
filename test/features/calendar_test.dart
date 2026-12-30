@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:poul_commun/poul_commun.dart';
 import 'package:poulplan/app.dart';
 import 'package:poulplan/core/time/device_time_zone.dart';
 import 'package:poulplan/data/db/app_database.dart';
@@ -192,7 +193,7 @@ void main() {
     final location = find.widgetWithText(TextField, 'Lieu');
     await tester.dragUntilVisible(
       location,
-      find.byType(ListView).last,
+      find.byType(PoulList).last,
       const Offset(0, -200),
     );
     await tester.pumpAndSettle();
@@ -281,7 +282,7 @@ void main() {
     final option = find.text('Afficher dans la vue Mois');
     await tester.dragUntilVisible(
       option,
-      find.byType(ListView).last,
+      find.byType(PoulList).last,
       const Offset(0, -300),
     );
     await tester.pumpAndSettle();

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:poul_commun/poul_commun.dart';
 
 import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_router.dart';
@@ -57,7 +58,7 @@ class FollowUpHistory extends ConsumerWidget {
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 720),
-        child: ListView(
+        child: PoulList(
           padding: const EdgeInsets.symmetric(vertical: 8),
           children: [
             if (upcoming.isNotEmpty) ...[

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:poul_commun/poul_commun.dart';
 
 import '../../../core/format/formatters.dart';
 import '../../../core/input/time_entry.dart';
@@ -240,7 +241,7 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
     final form = Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 720),
-        child: ListView(
+        child: PoulList(
           padding: const EdgeInsets.all(16),
           children: [
             TextField(

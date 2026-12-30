@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:poul_commun/poul_commun.dart';
 import 'package:poulplan/app.dart';
 import 'package:poulplan/core/time/device_time_zone.dart';
 import 'package:poulplan/data/db/app_database.dart';
@@ -152,7 +153,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.dragUntilVisible(
         find.text('Temps de trajet'),
-        find.byType(ListView).last,
+        find.byType(PoulList).last,
         const Offset(0, -300),
       );
       await tester.pumpAndSettle();

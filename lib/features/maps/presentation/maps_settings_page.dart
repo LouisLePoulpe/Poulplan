@@ -38,7 +38,7 @@ class MapsSettingsPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.mapsSettings)),
-      body: ListView(
+      body: PoulList(
         children: [
           ListTile(
             leading: const Icon(Icons.home_outlined),

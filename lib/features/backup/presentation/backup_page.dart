@@ -182,7 +182,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
               )
             : null,
       ),
-      body: ListView(
+      body: PoulList(
         children: [
           SwitchListTile(
             title: Text(l10n.backupAuto),

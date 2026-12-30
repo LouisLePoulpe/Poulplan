@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:poul_commun/poul_commun.dart';
 
 import '../../../data/providers.dart';
 import '../../../domain/entities/event_category.dart';
@@ -27,7 +28,7 @@ class CategoriesPage extends ConsumerWidget {
           }
         },
       ),
-      body: ListView(
+      body: PoulList(
         children: [
           for (final c in categories)
             ListTile(

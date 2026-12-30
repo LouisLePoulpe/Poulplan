@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:poul_commun/poul_commun.dart';
 
 import '../../../core/format/formatters.dart';
 import '../../../data/db/app_database.dart';
@@ -21,7 +22,7 @@ class ConflictsPage extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.conflictsTitle)),
       body: conflicts.isEmpty
           ? Center(child: Text(l10n.conflictsNone))
-          : ListView(
+          : PoulList(
               padding: const EdgeInsets.all(12),
               children: [
                 Text(l10n.conflictsExplanation),
