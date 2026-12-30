@@ -27,8 +27,6 @@ import 'views/year_view.dart';
 class CalendarPage extends ConsumerWidget {
   const CalendarPage({super.key});
 
-  static const _wideBreakpoint = 840.0;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -36,7 +34,7 @@ class CalendarPage extends ConsumerWidget {
     final focused = ref.read(focusedDayProvider.notifier);
     final views = ref.read(calendarViewProvider.notifier);
     void step(int direction) => focused.step(view, direction);
-    final wide = MediaQuery.sizeOf(context).width >= _wideBreakpoint;
+    final wide = isPoulWide(context);
 
     final destinations = [
       (CalendarViewType.day, Icons.view_day_outlined, l10n.viewDay),
@@ -59,6 +57,17 @@ class CalendarPage extends ConsumerWidget {
       CalendarViewType.year => const YearView(),
       CalendarViewType.agenda => const AgendaView(),
     };
+
+    final tabs = [
+      for (final d in destinations)
+        NavigationDestination(icon: Icon(d.$2), label: d.$3),
+    ];
+    void openTab(int i) => views.select(CalendarViewType.values[i]);
+    final page = _Swipeable(
+      enabled: view != CalendarViewType.agenda && view != CalendarViewType.year,
+      onSwipe: step,
+      child: body,
+    );
 
     return AccountBuilder(
       account: ref.watch(accountProvider),
@@ -138,43 +147,19 @@ class CalendarPage extends ConsumerWidget {
                 ? null
                 : PoulNavBar(
                     selectedIndex: view.index,
-                    onSelected: (i) => views.select(CalendarViewType.values[i]),
-                    destinations: [
-                      for (final d in destinations)
-                        NavigationDestination(icon: Icon(d.$2), label: d.$3),
-                    ],
+                    onSelected: openTab,
+                    destinations: tabs,
                   ),
             body: SafeArea(
               top: false,
-              child: Row(
-                children: [
-                  if (wide) ...[
-                    NavigationRail(
-                      labelType: NavigationRailLabelType.all,
+              child: wide
+                  ? PoulNavRail(
                       selectedIndex: view.index,
-                      onDestinationSelected: (i) =>
-                          views.select(CalendarViewType.values[i]),
-                      destinations: [
-                        for (final d in destinations)
-                          NavigationRailDestination(
-                            icon: Icon(d.$2),
-                            label: Text(d.$3),
-                          ),
-                      ],
-                    ),
-                    const VerticalDivider(width: 1),
-                  ],
-                  Expanded(
-                    child: _Swipeable(
-                      enabled:
-                          view != CalendarViewType.agenda &&
-                          view != CalendarViewType.year,
-                      onSwipe: step,
-                      child: body,
-                    ),
-                  ),
-                ],
-              ),
+                      onSelected: openTab,
+                      destinations: tabs,
+                      child: page,
+                    )
+                  : page,
             ),
           ),
         ),
