@@ -237,13 +237,18 @@ class CalendarPage extends ConsumerWidget {
     final byDay =
         ref.watch(eventsByDayProvider((first: first, last: last))).value ??
         const {};
-    return l10n.eventCount(
-      {
-        for (final events in byDay.values)
-          for (final e in events)
-            if (e.kind == EventKind.event) e.id,
-      }.length,
-    );
+    int count(EventKind kind) => {
+      for (final events in byDay.values)
+        for (final e in events)
+          if (e.kind == kind && !e.done) e.id,
+    }.length;
+    final tasks = count(EventKind.task);
+    return tasks == 0
+        ? l10n.eventCount(count(EventKind.event))
+        : count(EventKind.event) == 0
+        ? l10n.taskCount(tasks)
+        : '${l10n.eventCount(count(EventKind.event))}, '
+              '${l10n.taskCount(tasks)}';
   }
 }
 

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/format/formatters.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../data/links/linked_events.dart';
 import '../../../../domain/calendar/day.dart';
 import '../../../../domain/calendar/day_layout.dart';
 import '../../../../domain/calendar/event_timing.dart';
@@ -614,59 +615,73 @@ class _TimedEventTile extends ConsumerWidget {
         child: OverflowBox(
           alignment: Alignment.topLeft,
           maxHeight: double.infinity,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  // A sliver of a tile: its title alone.
-                  if (size.width >= 32 &&
-                      (overlapping || eventIcon(event) != null))
-                    Padding(
-                      padding: const EdgeInsets.only(right: 2),
-                      child: Icon(
-                        overlapping
-                            ? Icons.warning_amber_rounded
-                            : eventIcon(event),
-                        size: tiny ? 10 : 12,
-                        semanticLabel: overlapping ? l10n.overlapWarning : null,
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        // A sliver of a tile: its title alone.
+                        if (size.width >= 32 &&
+                            (overlapping || eventIcon(event) != null))
+                          Padding(
+                            padding: const EdgeInsets.only(right: 2),
+                            child: Icon(
+                              overlapping
+                                  ? Icons.warning_amber_rounded
+                                  : eventIcon(event),
+                              size: tiny ? 10 : 12,
+                              semanticLabel: overlapping
+                                  ? l10n.overlapWarning
+                                  : null,
+                            ),
+                          ),
+                        Expanded(
+                          child: Text(
+                            event.title,
+                            // Narrow tile: one line, never a word cut in two.
+                            maxLines: !narrow && size.height > 40 ? 2 : 1,
+                            softWrap: size.width >= 32,
+                            // A sliver of a tile: its first letters.
+                            overflow: size.width < 32
+                                ? TextOverflow.clip
+                                : TextOverflow.ellipsis,
+                            style: doneStyle(
+                              event,
+                              tiny
+                                  ? theme.textTheme.labelSmall?.copyWith(
+                                      fontSize: 10,
+                                      height: 1.1,
+                                    )
+                                  : theme.textTheme.labelMedium,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (size.height > 34 && size.width >= 32 && time != null)
+                      Text(
+                        narrow ? time.split(' – ').first : time,
+                        maxLines: 1,
+                        overflow: TextOverflow.clip,
+                        style: theme.textTheme.labelSmall,
                       ),
-                    ),
-                  Expanded(
-                    child: Text(
-                      event.title,
-                      // Narrow tile: one line, never a word cut in two.
-                      maxLines: !narrow && size.height > 40 ? 2 : 1,
-                      softWrap: size.width >= 32,
-                      // A sliver of a tile: its first letters.
-                      overflow: size.width < 32
-                          ? TextOverflow.clip
-                          : TextOverflow.ellipsis,
-                      style: tiny
-                          ? theme.textTheme.labelSmall?.copyWith(
-                              fontSize: 10,
-                              height: 1.1,
-                            )
-                          : theme.textTheme.labelMedium,
-                    ),
-                  ),
-                ],
+                    if (size.height > 60 && event.location != null)
+                      Text(
+                        event.location!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall,
+                      ),
+                  ],
+                ),
               ),
-              if (size.height > 34 && size.width >= 32 && time != null)
-                Text(
-                  narrow ? time.split(' – ').first : time,
-                  maxLines: 1,
-                  overflow: TextOverflow.clip,
-                  style: theme.textTheme.labelSmall,
-                ),
-              if (size.height > 60 && event.location != null)
-                Text(
-                  event.location!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall,
-                ),
+              if (size.width >= 32 && sourceOf(event) != null)
+                SourcePoulpe(event, size: narrow || tiny ? 14 : 24),
             ],
           ),
         ),

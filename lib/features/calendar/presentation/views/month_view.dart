@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/format/formatters.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../data/providers.dart';
+import '../../../../data/links/linked_events.dart';
 import '../../../../domain/calendar/day.dart';
 import '../../../../domain/calendar/day_layout.dart';
 import '../../../../domain/calendar/event_timing.dart';
@@ -436,13 +437,18 @@ class _ChipBody extends StatelessWidget {
                     : null,
               ),
             ),
+          if (sourceOf(event) != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 2),
+              child: SourcePoulpe(event, size: 12),
+            ),
           Expanded(
             child: Text(
               event.title,
               maxLines: 1,
               overflow: TextOverflow.clip,
               softWrap: false,
-              style: textStyle,
+              style: doneStyle(event, textStyle),
             ),
           ),
         ],

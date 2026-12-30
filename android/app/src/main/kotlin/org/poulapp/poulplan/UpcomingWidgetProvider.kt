@@ -29,6 +29,10 @@ class UpcomingWidgetProvider : ClockAwareWidgetProvider() {
         R.id.row_0_bar, R.id.row_1_bar, R.id.row_2_bar,
         R.id.row_3_bar, R.id.row_4_bar, R.id.row_5_bar,
     )
+    private val froms = listOf(
+        R.id.row_0_from, R.id.row_1_from, R.id.row_2_from,
+        R.id.row_3_from, R.id.row_4_from, R.id.row_5_from,
+    )
 
     override fun onUpdate(
         context: Context,
@@ -63,8 +67,10 @@ class UpcomingWidgetProvider : ClockAwareWidgetProvider() {
                 }
                 views.setViewVisibility(row, View.VISIBLE)
                 views.setTextViewText(title, entry.title)
+                views.setViewVisibility(froms[i], if (entry.poulpe == null) View.GONE else View.VISIBLE)
+                entry.poulpe?.let { views.setImageViewResource(froms[i], it) }
                 val day = dayLabel(entry.localDay, today)
-                val time = " · " + (entry.time ?: "Journée")
+                val time = " · " + (entry.label ?: entry.time ?: "Journée")
                 val place = entry.location?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""
                 views.setTextViewText(whenView, "$day$time$place")
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

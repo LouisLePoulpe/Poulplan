@@ -169,7 +169,7 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
             val more = if (i == allDayViews.lastIndex && allDay.size > allDayViews.size) {
                 " (+${allDay.size - allDayViews.size})"
             } else ""
-            views.setTextViewText(viewId, entry.title + more)
+            views.setTextViewText(viewId, entry.titleText(entry.title + more))
             views.setInt(viewId, "setBackgroundResource", R.drawable.poul_widget_box)
             views.setColorStateList(
                 viewId, "setBackgroundTintList",
@@ -325,8 +325,8 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
                             hour != p.titleHour -> ""
                             // Under about 15 minutes, the block alone.
                             p.travel -> if (height < 12f) "" else "Trajet · ${p.entry.travel} min"
-                            lines == 1 -> "${p.entry.title} · ${p.entry.time ?: ""}"
-                            else -> "${p.entry.title}\n${p.entry.time}–${p.entry.endTime ?: ""}"
+                            lines == 1 -> p.entry.titleText("${p.entry.title} · ${p.entry.label ?: p.entry.time ?: ""}")
+                            else -> p.entry.titleText("${p.entry.title}\n${p.entry.times("–")}")
                         }
                         views.setTextViewTextSize(
                             slot.text, TypedValue.COMPLEX_UNIT_SP, if (height < LINE_DP + 2f) 10f else 12f,
@@ -453,8 +453,8 @@ object DayListRenderer {
             }
             val finished = !entry.allDay && entry.end <= now.toEpochMilli()
             views.setViewVisibility(row, View.VISIBLE)
-            views.setTextViewText(time, if (entry.allDay) "Journée" else "${entry.time}\n${entry.endTime ?: ""}")
-            views.setTextViewText(title, entry.title)
+            views.setTextViewText(time, if (entry.allDay) "Journée" else entry.times("\n"))
+            views.setTextViewText(title, entry.titleText())
             val location = entry.location?.takeIf { it.isNotBlank() }
             views.setViewVisibility(place, if (location == null) View.GONE else View.VISIBLE)
             views.setTextViewText(place, location ?: "")

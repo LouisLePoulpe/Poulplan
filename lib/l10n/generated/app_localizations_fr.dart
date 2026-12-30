@@ -101,6 +101,17 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String taskCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tâches',
+      one: '1 tâche',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String agendaEmpty(String day) {
     return 'Aucun événement jusqu\'au $day.';
   }

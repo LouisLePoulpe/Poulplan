@@ -21,6 +21,9 @@ class WidgetEntry {
     required this.openable,
     this.floating = false,
     this.travelMinutes = 0,
+    this.from,
+    this.label,
+    this.done = false,
   });
 
   final String id;
@@ -49,6 +52,13 @@ class WidgetEntry {
   /// Travel time shown before and after it, in minutes (« Journée »).
   final int travelMinutes;
 
+  /// Name of the app it comes from (`points`, `pitance`), null: this one.
+  final String? from;
+
+  /// Shown in place of the times: a task has no end, a meal is « midi ».
+  final String? label;
+  final bool done;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'title': title,
@@ -63,6 +73,9 @@ class WidgetEntry {
     'openable': openable,
     if (floating) 'floating': true,
     if (travelMinutes > 0) 'travel': travelMinutes,
+    'from': ?from,
+    'label': ?label,
+    if (done) 'done': true,
   };
 }
 
@@ -123,6 +136,8 @@ WidgetSnapshot buildWidgetSnapshot(
   required LocalTime toLocal,
   required int Function(CalendarEvent) colorOf,
   required int firstDayOfWeek,
+  String? Function(CalendarEvent)? sourceOf,
+  String? Function(CalendarEvent)? labelOf,
   String? zone,
   int limit = 20,
   int agendaDays = 8,
@@ -143,9 +158,15 @@ WidgetSnapshot buildWidgetSnapshot(
     endTime: e.allDay ? null : _clock(toLocal(e.end)),
     color: colorOf(e),
     location: e.location,
-    openable: e.kind == EventKind.event,
+    openable: switch (e.kind) {
+      EventKind.event || EventKind.task || EventKind.meal => true,
+      _ => false,
+    },
     floating: e.isFloating,
     travelMinutes: e.allDay ? 0 : e.travelMinutes,
+    from: sourceOf?.call(e),
+    label: labelOf?.call(e),
+    done: e.done,
   );
 
   final upcoming = <WidgetEntry>[];
@@ -154,7 +175,8 @@ WidgetSnapshot buildWidgetSnapshot(
     final running = e.allDay
         ? !span.last.isBefore(today)
         : e.end.isAfter(now) || (e.end == e.start && !e.start.isBefore(now));
-    if (!running) continue;
+    // What is done has nothing to do among what is coming.
+    if (!running || e.done) continue;
     upcoming.add(entryOf(e));
   }
   upcoming.sort((a, b) {

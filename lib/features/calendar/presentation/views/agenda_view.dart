@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:poul_commun/poul_commun.dart';
 
 import '../../../../core/format/formatters.dart';
+import '../../../../data/links/linked_events.dart';
 import '../../../../domain/calendar/day.dart';
 import '../../../../domain/calendar/day_layout.dart';
 import '../../../../domain/entities/calendar_event.dart';
@@ -161,6 +162,8 @@ class _AgendaTile extends ConsumerWidget {
                   child: const Icon(Icons.warning_amber_rounded),
                 )
               : null,
+          from: sourceOf(event),
+          done: event.done || event.kind == EventKind.task ? event.done : null,
           onTap: () => openEvent(context, event),
           onLongPress: () {
             final box = context.findRenderObject()! as RenderBox;

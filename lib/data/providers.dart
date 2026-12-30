@@ -1,7 +1,8 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:poul_commun/poul_commun.dart' show PoulAccount;
+import 'package:poul_commun/poul_commun.dart';
 import 'package:path/path.dart' as p;
 
 import '../domain/entities/attachment.dart';
@@ -120,3 +121,16 @@ final savedFiltersProvider = StreamProvider<List<SavedFilter>>(
 
 /// The PoulApp account; null when this build has no common server.
 final accountProvider = Provider<PoulAccount?>((ref) => null);
+
+/// Tasks and meals of the other apps, none without an account.
+final familyLinksProvider = Provider<List<FamilyLink>>((ref) {
+  final account = ref.watch(accountProvider);
+  if (account == null) return const [];
+  final shown = account.links(except: PoulApp.plan);
+  final changes = account.changes.listen((_) {
+    final links = account.links(except: PoulApp.plan);
+    if (!setEquals(links.toSet(), shown.toSet())) ref.invalidateSelf();
+  });
+  ref.onDispose(changes.cancel);
+  return shown;
+});

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poul_commun/poul_commun.dart';
 import 'package:poul_commun/testing.dart';
 import 'package:poulplan/app.dart';
 import 'package:poulplan/core/time/device_time_zone.dart';
@@ -76,6 +77,24 @@ void main() {
             databaseProvider.overrideWithValue(db),
             todayProvider.overrideWithValue(today),
             deviceTimeZoneProvider.overrideWithValue('UTC'),
+            familyLinksProvider.overrideWithValue([
+              for (final (app, title, at, hasTime, done) in [
+                (PoulApp.points, 'Arroser les plantes', 16, true, false),
+                (PoulApp.points, 'Sortir les poubelles', 8, true, true),
+                (PoulApp.points, 'Appeler le garage', 0, false, false),
+                (PoulApp.pitance, 'Curry de pois chiches', 12, true, false),
+                (PoulApp.pitance, 'Soupe de courge', 19, true, false),
+              ])
+                FamilyLink(
+                  app: app,
+                  id: title,
+                  title: title,
+                  at: DateTime(2026, 12, 29, at),
+                  hasTime: hasTime,
+                  minutes: app == PoulApp.pitance ? 60 : 0,
+                  done: done,
+                ),
+            ]),
           ],
           child: const PoulplanApp(),
         ),

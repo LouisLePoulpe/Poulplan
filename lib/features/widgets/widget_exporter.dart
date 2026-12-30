@@ -11,12 +11,15 @@ import 'package:path/path.dart' as p;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../core/platform/desktop_integration.dart';
+import '../../core/format/formatters.dart';
 import '../../core/platform/linux_tray.dart';
 import '../../core/theme/app_theme.dart';
+import '../../data/links/linked_events.dart';
 import '../../data/providers.dart';
 import '../../domain/calendar/day.dart';
 import '../../domain/entities/calendar_event.dart';
 import '../../domain/widgets/widget_snapshot.dart';
+import '../calendar/presentation/widgets/event_style.dart';
 import '../calendar/providers/calendar_providers.dart';
 import '../../core/platform/app_directory.dart';
 
@@ -112,6 +115,8 @@ class WidgetExporter {
     EventKind.holiday => 0xFFE53935,
     EventKind.schoolHoliday => 0xFF78909C,
     EventKind.birthday => 0xFFD81B60,
+    EventKind.task => EventStyle.defaultColor.toARGB32(),
+    EventKind.meal => mealColor.toARGB32(),
     EventKind.event =>
       e.color ?? categories[e.categoryId] ?? EventStyle.defaultColor.toARGB32(),
   };
@@ -136,6 +141,14 @@ class WidgetExporter {
         now: DateTime.now().toUtc(),
         toLocal: (utc) => tz.TZDateTime.from(utc, location),
         colorOf: (e) => _color(e, categories),
+        sourceOf: (e) => sourceOf(e)?.name,
+        labelOf: (e) => sourceOf(e) == null
+            ? null
+            : formatEventTimeOnDay(
+                e,
+                _ref.read(todayProvider),
+                (utc) => tz.TZDateTime.from(utc, location),
+              ),
         firstDayOfWeek: _ref.read(settingsProvider).firstDayOfWeek,
         zone: location.name,
       );

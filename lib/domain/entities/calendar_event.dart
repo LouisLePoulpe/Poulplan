@@ -4,8 +4,9 @@ import 'package:meta/meta.dart';
 import '../geo/geo.dart';
 
 /// Where a displayed event comes from: only [event] is stored and editable
-/// as such; the others are generated for display.
-enum EventKind { event, holiday, schoolHoliday, birthday }
+/// as such; the others are generated for display. [task] and [meal] belong to
+/// other apps of the family, which alone change them.
+enum EventKind { event, holiday, schoolHoliday, birthday, task, meal }
 
 /// [CalendarEvent.timeZone] of a timed event in « local time » (floating):
 /// it keeps its wall-clock time in whatever zone the device is (09:00 stays
@@ -52,6 +53,7 @@ class CalendarEvent {
     this.originalStart,
     this.cancelled = false,
     this.kind = EventKind.event,
+    this.done = false,
     this.reminders = const [],
     this.threadId,
     required this.createdAt,
@@ -99,6 +101,9 @@ class CalendarEvent {
   /// An overridden occurrence that was removed from its series.
   final bool cancelled;
   final EventKind kind;
+
+  /// A task done or a meal cooked, in the app it comes from.
+  final bool done;
 
   /// Reminders, in minutes before the start (before 09:00 of the first day
   /// for all-day events).
@@ -170,6 +175,7 @@ class CalendarEvent {
           : this.originalStart,
       cancelled: cancelled ?? this.cancelled,
       kind: kind,
+      done: done,
       reminders: reminders ?? this.reminders,
       threadId: threadId != null ? threadId() : this.threadId,
       createdAt: createdAt,
@@ -201,6 +207,7 @@ class CalendarEvent {
       other.originalStart == originalStart &&
       other.cancelled == cancelled &&
       other.kind == kind &&
+      other.done == done &&
       const ListEquality<int>().equals(other.reminders, reminders) &&
       other.threadId == threadId &&
       other.createdAt == createdAt &&

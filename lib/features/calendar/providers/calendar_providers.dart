@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/time/device_time_zone.dart';
+import '../../../data/links/linked_events.dart';
 import '../../../data/providers.dart';
 import '../../../domain/calendar/day.dart';
 import '../../../domain/calendar/event_days.dart';
@@ -108,7 +109,8 @@ final schoolHolidaysProvider = FutureProvider<SchoolHolidayCalendar>((
 });
 
 /// Everything to display on [DayRange] (events with recurrences expanded,
-/// holidays, school holidays, birthdays), grouped by local day.
+/// holidays, school holidays, birthdays, tasks and meals of the other apps),
+/// grouped by local day.
 final eventsByDayProvider =
     StreamProvider.family<Map<Day, List<CalendarEvent>>, DayRange>((
       ref,
@@ -122,6 +124,7 @@ final eventsByDayProvider =
           ref.watch(schoolHolidaysProvider).value ??
           SchoolHolidayCalendar.empty;
       final birthdays = ref.watch(birthdaysProvider).value ?? const [];
+      final links = ref.watch(familyLinksProvider);
       final extra = [
         if (settings.showHolidays)
           for (final MapEntry(key: day, value: name)
@@ -135,6 +138,7 @@ final eventsByDayProvider =
           ))
             period.toEvent(),
         for (final b in birthdays) ...b.occurrences(range.first, range.last),
+        ...linkedEvents(links, range.first, range.last, display),
       ];
       return ref
           .watch(eventRepositoryProvider)

@@ -250,6 +250,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{Rien de prévu} other{{count} rendez-vous}}'**
   String eventCount(int count);
 
+  /// No description provided for @taskCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 tâche} other{{count} tâches}}'**
+  String taskCount(int count);
+
   /// No description provided for @agendaEmpty.
   ///
   /// In fr, this message translates to:

@@ -33,10 +33,15 @@ String formatDayLong(BuildContext context, Day day) {
 
 /// Time range of [event] as displayed on [day]: `09:00 – 10:30`, with `…`
 /// when the event continues from/to another day. Null for all-day events.
+/// A task has a time but no length, and a meal is only « midi » or « soir ».
 String? formatEventTimeOnDay(CalendarEvent event, Day day, LocalTime toLocal) {
   if (event.allDay) return null;
   final start = toLocal(event.start);
   final end = toLocal(event.end);
+  if (event.kind == EventKind.task) return formatClock(start);
+  if (event.kind == EventKind.meal) {
+    return start.hour < 16 ? 'Repas de midi' : 'Repas du soir';
+  }
   final from = Day.fromDateTime(start) == day ? formatClock(start) : '…';
   final span = eventDaySpan(event, toLocal);
   final to = span.last == day ? formatClock(end) : '…';

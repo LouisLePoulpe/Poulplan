@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:poul_commun/poul_commun.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/routing/app_router.dart';
+import '../../../data/links/linked_events.dart';
 import '../../../data/providers.dart';
 import '../../../data/repositories/event_repository.dart';
 import '../../../domain/calendar/day.dart';
@@ -12,9 +16,12 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../providers/calendar_providers.dart';
 
 /// Opens what was tapped: the editor for events, the birthdays list for
-/// birthdays; holidays only show their name.
+/// birthdays, the other app for its tasks and meals; holidays only show their
+/// name.
 void openEvent(BuildContext context, CalendarEvent event) {
   switch (event.kind) {
+    case EventKind.task || EventKind.meal:
+      unawaited(openLinked(ScaffoldMessenger.of(context), event.id));
     case EventKind.event:
       context.push(Routes.event(event.id));
     case EventKind.birthday:
@@ -24,6 +31,22 @@ void openEvent(BuildContext context, CalendarEvent event) {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(event.title)));
   }
+}
+
+/// Opens the entry [id] in the app it comes from. False: it is an event.
+Future<bool> openLinked(ScaffoldMessengerState messenger, String id) async {
+  final target = linkTarget(id);
+  if (target == null) return false;
+  if (!await const PoulFamily().open(target.app, item: target.item)) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${target.app.label} n’est pas sur cet appareil.'),
+        ),
+      );
+  }
+  return true;
 }
 
 /// Asks which occurrences of a series an action applies to. Null when the

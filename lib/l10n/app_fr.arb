@@ -40,6 +40,14 @@
       }
     }
   },
+  "taskCount": "{count, plural, =1{1 tâche} other{{count} tâches}}",
+  "@taskCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "agendaEmpty": "Aucun événement jusqu'au {day}.",
   "agendaShowMore": "Afficher plus",
   "newEvent": "Nouvel événement",

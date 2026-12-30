@@ -14,7 +14,9 @@ import 'features/lock/presentation/lock_screen.dart';
 import 'core/platform/desktop_integration.dart';
 import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'data/links/linked_events.dart';
 import 'data/providers.dart';
+import 'features/calendar/presentation/event_actions.dart';
 import 'features/reminders/reminder_scheduler.dart';
 import 'features/widgets/widget_exporter.dart';
 import 'l10n/generated/app_localizations.dart';
@@ -85,7 +87,14 @@ class _PoulplanAppState extends ConsumerState<PoulplanApp> {
       DesktopIntegration.showWindow();
       final router = ref.read(routerProvider);
       final id = eventIdFromUri(uri);
-      if (id != null) {
+      if (id != null && linkTarget(id) != null) {
+        // Its messenger exists only once the app is on screen.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_messenger.currentState case final messenger?) {
+            unawaited(openLinked(messenger, id));
+          }
+        });
+      } else if (id != null) {
         router.push(Routes.event(id));
       } else if (isNewEventUri(uri)) {
         router.push(Routes.newEvent);

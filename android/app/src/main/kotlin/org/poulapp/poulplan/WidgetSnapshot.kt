@@ -1,6 +1,9 @@
 package org.poulapp.poulplan
 
 import android.content.SharedPreferences
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.StrikethroughSpan
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -8,6 +11,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.min
 import kotlin.math.roundToInt
 import org.json.JSONObject
 
@@ -28,7 +32,32 @@ data class WidgetEntry(
     val floating: Boolean = false,
     /** Travel time shown before and after the event, in minutes. */
     val travel: Int = 0,
+    /** App of the family it comes from (`points`, `pitance`); null: this one. */
+    val from: String? = null,
+    /** Shown in place of the times: a task has no end, a meal is « midi ». */
+    val label: String? = null,
+    /** A task done or a meal cooked: crossed out. */
+    val done: Boolean = false,
 ) {
+    /** « 14:00–15:00 », or what is said in its place. */
+    fun times(separator: String): String =
+        label ?: listOfNotNull(time, endTime).joinToString(separator)
+
+    /** The octopus of the app it comes from. */
+    val poulpe: Int?
+        get() = when (from) {
+            "points" -> R.drawable.poulpe_points
+            "pitance" -> R.drawable.poulpe_pitance
+            else -> null
+        }
+
+    /** Its title, crossed out once done. */
+    fun titleText(text: String = title): CharSequence =
+        if (!done) text
+        else SpannableString(text).apply {
+            setSpan(StrikethroughSpan(), 0, min(title.length, length), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+
     /**
      * Day and times of a timed event seen from [zone]. All-day dates and
      * events in local time keep their day and times; the instants of the
@@ -156,6 +185,9 @@ class WidgetSnapshot(
             openable = o.optBoolean("openable", true),
             floating = o.optBoolean("floating", false),
             travel = o.optInt("travel", 0),
+            from = if (o.isNull("from")) null else o.getString("from"),
+            label = if (o.isNull("label")) null else o.getString("label"),
+            done = o.optBoolean("done", false),
         )
 
         private fun parse(json: JSONObject): WidgetSnapshot {

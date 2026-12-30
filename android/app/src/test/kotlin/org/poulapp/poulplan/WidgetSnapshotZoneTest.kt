@@ -43,6 +43,17 @@ class WidgetSnapshotZoneTest {
         zone = "Europe/Paris",
     )
 
+    @Test
+    fun `a task has no end and a meal says midi or soir`() {
+        val timed = meeting.copy(time = "15:00", endTime = "15:45")
+        assertEquals("15:00–15:45", timed.times("–"))
+        assertEquals("15:00", timed.copy(label = "15:00").times("–"))
+        assertEquals("Repas de midi", timed.copy(label = "Repas de midi").inZone(paris).times("–"))
+        assertEquals(null, timed.poulpe)
+        assertEquals(R.drawable.poulpe_points, timed.copy(from = "points").poulpe)
+        assertEquals(R.drawable.poulpe_pitance, timed.copy(from = "pitance").poulpe)
+    }
+
     @Test fun sameZoneKeepsTheSnapshot() {
         assertSame(snapshot, snapshot.inZone(paris))
         assertEquals("09:00", meeting.time)
