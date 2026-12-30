@@ -119,7 +119,7 @@ static void my_application_activate(GApplication* application) {
 
   // Always keep the system title bar (server-side decorations on KDE
   // Plasma/Wayland): client-side header bars caused issues in Poulpoints.
-  gtk_window_set_title(window, "Poulplan");
+  gtk_window_set_title(window, "PoulPlan");
 
   // Window icon for X11; on Wayland the compositor uses the .desktop file
   // matching the application id.

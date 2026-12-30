@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Poulplan
+Name=PoulPlan
 GenericName=Calendrier
-Comment=Calendrier personnel local-first de l'écosystème Poulapp
+Comment=Ton calendrier, avec tes tâches et tes repas
 Icon=org.poulapp.poulplan
 Exec=poulplan
 Terminal=false
