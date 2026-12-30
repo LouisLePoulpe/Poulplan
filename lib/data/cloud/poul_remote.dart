@@ -42,7 +42,9 @@ class PoulRemote implements SyncRemote {
           .update(_db.syncMeta)
           .write(
             const SyncMetaCompanion(
-              baseVersions: Value(null),
+              // The base versions stay: two devices that already shared a
+              // record know which of them changed it since, and nobody is
+              // asked to choose for nothing.
               serverRev: Value(null),
               dirty: Value(true),
             ),

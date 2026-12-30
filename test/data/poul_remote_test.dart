@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show InsertMode, Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -206,6 +206,59 @@ void main() {
     expect(report.where((m) => m.dirty), isEmpty);
     await a.sync.syncNow();
     expect(server.tables['poul_fichiers'], hasLength(files));
+  });
+
+  test('two devices alike through the previous server: nothing twice, '
+      'nothing lost', () async {
+    for (final (i, title) in [
+      'Dentiste',
+      'Piscine',
+      'Repas',
+      'Annulé',
+    ].indexed) {
+      await a.add(title, day: i + 2);
+    }
+    // What the previous server left on both: same records, same versions,
+    // everything sent, and a cursor that means nothing here.
+    final events = await a.db.select(a.db.events).get();
+    final metas = await a.db.select(a.db.syncMeta).get();
+    for (final db in [a.db, b.db]) {
+      await db.batch((batch) {
+        batch.insertAll(db.events, events, mode: InsertMode.insertOrReplace);
+        batch.insertAll(db.syncMeta, [
+          for (final m in metas)
+            m.copyWith(
+              dirty: false,
+              serverRev: const Value(41),
+              baseVersions: Value(m.versions),
+            ),
+        ], mode: InsertMode.insertOrReplace);
+        batch.insert(
+          db.settings,
+          SettingsCompanion.insert(key: 'sync_cursor', value: '480'),
+          mode: InsertMode.insertOrReplace,
+        );
+      });
+    }
+    // Then each of them changes something before joining the account.
+    await b.change('Piscine', (e) => e.copyWith(title: 'Piscine couverte'));
+    await b.add('Concert', day: 6);
+    await a.add('Cinéma', day: 7);
+    final cancelled = (await a.events()).singleWhere(
+      (e) => e.title == 'Annulé',
+    );
+    await a.box.read(eventRepositoryProvider).delete(cancelled.id);
+    await signIn();
+    for (var i = 0; i < 3; i++) {
+      await a.sync.syncNow();
+      await b.sync.syncNow();
+    }
+    const all = {'Dentiste', 'Piscine couverte', 'Repas', 'Concert', 'Cinéma'};
+    for (final device in [a, b]) {
+      expect(await device.titles(), all);
+      expect(await device.events(), hasLength(all.length));
+      expect(await device.db.select(device.db.syncConflicts).get(), isEmpty);
+    }
   });
 
   test('another account: everything of this device goes to it', () async {
