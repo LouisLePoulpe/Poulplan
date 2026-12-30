@@ -51,6 +51,24 @@ void main() {
       final today = Day(2026, 12, 29);
       await tester.runAsync(() async {
         final events = EventRepository(db);
+        for (final (title, category, day) in [
+          ('Galette', 'default-family', 6),
+          ('Médecin', 'default-health', 12),
+          ('Réunion', 'default-work', 14),
+          ('Cinéma', 'default-personal', 16),
+          ('Budget', 'default-work', 19),
+          ('Piscine', 'default-personal', 20),
+          ('Anniversaire', 'default-family', 23),
+          ('Point projet', 'default-work', 28),
+        ]) {
+          await events.create(
+            title: title,
+            categoryId: category,
+            start: DateTime.utc(2027, 1, day, 9),
+            end: DateTime.utc(2027, 1, day + (day == 14 ? 3 : 0), 10),
+            timeZone: 'UTC',
+          );
+        }
         DateTime at(int day, int hour, [int minute = 0]) =>
             DateTime.utc(2026, 12, day, hour, minute);
         for (final (title, category, from, to, place) in [
@@ -105,7 +123,18 @@ void main() {
         await tester.tap(find.text(view).last);
         await tester.pumpAndSettle();
         await capture(tester, '$folder/$view');
-        if (view != 'Jour') continue;
+        if (view == 'Mois') {
+          for (final way in ['Suivant', 'Précédent']) {
+            await tester.tap(find.byTooltip(way));
+            await tester.pump();
+            for (var i = 1; i <= 6; i++) {
+              await tester.pump(const Duration(milliseconds: 90));
+              await capture(tester, '$folder/$view-$way-$i');
+            }
+            await tester.pumpAndSettle();
+          }
+        }
+        if (view != 'Jour' && view != 'Semaine') continue;
         final finger = await tester.startGesture(const Offset(200, 600));
         for (var i = 1; i <= 24; i++) {
           await finger.moveBy(const Offset(0, -12));

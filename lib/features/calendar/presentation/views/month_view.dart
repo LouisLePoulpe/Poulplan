@@ -19,37 +19,21 @@ import '../event_actions.dart';
 import '../widgets/event_drag_source.dart';
 import '../widgets/event_style.dart';
 import '../widgets/grid_lines.dart';
+import '../widgets/side_flight.dart';
 
+/// The weeks of a month. From one month to another the grid stays, the events
+/// take off to one side and those of the other month land from the other.
 class MonthView extends ConsumerWidget {
   const MonthView({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final days = ref.watch(monthGridProvider);
-    final month = ref.watch(focusedDayProvider.select((d) => d.month));
-    final today = ref.watch(todayProvider);
+    final month = ref.watch(
+      focusedDayProvider.select((d) => d.firstDayOfMonth),
+    );
     final firstDay = ref.watch(
       settingsProvider.select((s) => s.firstDayOfWeek),
     );
-    // Events set not to clutter the month view are left out (they stay in
-    // the day, week and agenda views).
-    final eventsByDay = {
-      for (final MapEntry(:key, :value)
-          in (ref
-                      .watch(
-                        eventsByDayProvider((
-                          first: days.first,
-                          last: days.last,
-                        )),
-                      )
-                      .value ??
-                  const <Day, List<CalendarEvent>>{})
-              .entries)
-        key: [
-          for (final e in value)
-            if (e.showInMonth) e,
-        ],
-    };
     final weekdayFormat = DateFormat.E(localeOf(context));
     final theme = Theme.of(context);
 
@@ -73,36 +57,75 @@ class MonthView extends ConsumerWidget {
         ),
         const Divider(height: 1),
         Expanded(
-          child: Stack(
-            children: [
-              Column(
-                children: [
-                  for (var week = 0; week < days.length ~/ 7; week++)
-                    Expanded(
-                      child: _WeekRow(
-                        days: days.sublist(week * 7, week * 7 + 7),
-                        month: month,
-                        today: today,
-                        eventsByDay: eventsByDay,
-                      ),
-                    ),
-                ],
-              ),
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: CustomPaint(
-                    // Horizontal lines only: each week draws its vertical
-                    // lines below its bars.
-                    painter: GridLinesPainter(
-                      columns: 1,
-                      rows: days.length ~/ 7,
-                      color: theme.dividerColor,
-                      pixelRatio: MediaQuery.devicePixelRatioOf(context),
-                    ),
-                  ),
+          child: SidePages(
+            page: month,
+            builder: (context, month) => _Month(
+              days: monthGridDays(month, firstDayOfWeek: firstDay),
+              month: month.month,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Month extends ConsumerWidget {
+  const _Month({required this.days, required this.month});
+
+  final List<Day> days;
+  final int month;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final today = ref.watch(todayProvider);
+    // Events set not to clutter the month view are left out (they stay in
+    // the day, week and agenda views).
+    final eventsByDay = {
+      for (final MapEntry(:key, :value)
+          in (ref
+                      .watch(
+                        eventsByDayProvider((
+                          first: days.first,
+                          last: days.last,
+                        )),
+                      )
+                      .value ??
+                  const <Day, List<CalendarEvent>>{})
+              .entries)
+        key: [
+          for (final e in value)
+            if (e.showInMonth) e,
+        ],
+    };
+
+    return Stack(
+      children: [
+        Column(
+          children: [
+            for (var week = 0; week < days.length ~/ 7; week++)
+              Expanded(
+                child: _WeekRow(
+                  days: days.sublist(week * 7, week * 7 + 7),
+                  month: month,
+                  today: today,
+                  eventsByDay: eventsByDay,
                 ),
               ),
-            ],
+          ],
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: CustomPaint(
+              // Horizontal lines only: each week draws its vertical
+              // lines below its bars.
+              painter: GridLinesPainter(
+                columns: 1,
+                rows: days.length ~/ 7,
+                color: Theme.of(context).dividerColor,
+                pixelRatio: MediaQuery.devicePixelRatioOf(context),
+              ),
+            ),
           ),
         ),
       ],
@@ -189,10 +212,12 @@ class _WeekRow extends ConsumerWidget {
                   width: cellWidth * (span.endColumn - span.startColumn + 1),
                   top: _DayCell.headerHeight + span.lane * _DayCell.chipHeight,
                   height: _DayCell.chipHeight,
-                  child: MonthEventChip(
-                    event: span.event,
-                    continuesBefore: span.continuesBefore,
-                    continuesAfter: span.continuesAfter,
+                  child: SideFly(
+                    child: MonthEventChip(
+                      event: span.event,
+                      continuesBefore: span.continuesBefore,
+                      continuesAfter: span.continuesAfter,
+                    ),
                   ),
                 ),
           ],
@@ -312,17 +337,21 @@ class _DayCell extends ConsumerWidget {
                       ),
                       SizedBox(height: reservedRows * chipHeight),
                       for (final event in events.take(maxChips))
-                        MonthEventChip(
-                          event: event,
-                          overlapping: overlapping.contains(event.id),
+                        SideFly(
+                          child: MonthEventChip(
+                            event: event,
+                            overlapping: overlapping.contains(event.id),
+                          ),
                         ),
                       if (overflow)
                         SizedBox(
                           height: chipHeight,
-                          child: Text(
-                            l10n.moreEvents(more),
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.labelSmall,
+                          child: SideFly(
+                            child: Text(
+                              l10n.moreEvents(more),
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.labelSmall,
+                            ),
                           ),
                         ),
                     ],

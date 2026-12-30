@@ -7,7 +7,6 @@ import '../../../data/links/linked_events.dart';
 import '../../../data/providers.dart';
 import '../../../domain/calendar/day.dart';
 import '../../../domain/calendar/event_days.dart';
-import '../../../domain/calendar/month_grid.dart';
 import '../../../domain/entities/calendar_event.dart';
 import '../../../domain/holidays/french_holidays.dart';
 import '../../../domain/holidays/school_holidays.dart';
@@ -78,12 +77,6 @@ final weekStartProvider = Provider<Day>((ref) {
   final day = ref.watch(focusedDayProvider);
   final firstDay = ref.watch(settingsProvider.select((s) => s.firstDayOfWeek));
   return day.startOfWeek(firstDay);
-});
-
-final monthGridProvider = Provider<List<Day>>((ref) {
-  final month = ref.watch(focusedDayProvider.select((d) => d.firstDayOfMonth));
-  final firstDay = ref.watch(settingsProvider.select((s) => s.firstDayOfWeek));
-  return monthGridDays(month, firstDayOfWeek: firstDay);
 });
 
 /// Inclusive range of days.

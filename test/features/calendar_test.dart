@@ -1,6 +1,9 @@
+import 'dart:math';
+
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -13,6 +16,7 @@ import 'package:poulplan/data/repositories/event_repository.dart';
 import 'package:poulplan/domain/calendar/day.dart';
 import 'package:poulplan/domain/entities/calendar_event.dart';
 import 'package:poulplan/features/calendar/presentation/views/month_view.dart';
+import 'package:poulplan/features/calendar/presentation/widgets/side_flight.dart';
 import 'package:poulplan/features/calendar/providers/calendar_providers.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
@@ -409,48 +413,192 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('hours and events of the day take off under the header', (
-    tester,
-  ) async {
-    await pumpApp(tester, size: const Size(1100, 700));
-    await insert(
+  /// What is turned at this moment: in the air.
+  Iterable<TransformLayer> flying(WidgetTester tester) => tester.layers
+      .whereType<TransformLayer>()
+      .where((layer) => layer.transform!.storage[1].abs() > .02);
+
+  for (final view in ['Jour', 'Semaine']) {
+    testWidgets('$view: events take off under the header, hours do not', (
       tester,
-      'Réunion',
-      DateTime.utc(2026, 11, 3, 9),
-      DateTime.utc(2026, 11, 3, 10),
-    );
-    await selectView(tester, 'Jour');
-    final line = tester.getRect(find.byType(PoulHeader)).bottom;
-    // It opens at 7 o'clock; what is before has already gone.
-    expect(find.text('07:00').hitTestable(), findsOneWidget);
+    ) async {
+      await pumpApp(tester, size: const Size(1100, 700));
+      await selectView(tester, view);
+      Future<int> scroll() async {
+        final finger = await tester.startGesture(const Offset(600, 600));
+        var seen = 0;
+        for (var i = 0; i < 24; i++) {
+          await finger.moveBy(const Offset(0, -15));
+          await tester.pump(const Duration(milliseconds: 16));
+          if (flying(tester).isNotEmpty) seen++;
+        }
+        await finger.up();
+        await tester.pumpAndSettle();
+        return seen;
+      }
 
-    Set<double> turned() => {
-      for (final layer in tester.layers.whereType<TransformLayer>())
-        if (layer.transform!.storage[1].abs() > .05)
-          layer.transform!.storage[1],
-    };
-    final finger = await tester.startGesture(const Offset(600, 600));
-    var seen = 0;
-    for (var i = 0; i < 24; i++) {
-      await finger.moveBy(const Offset(0, -15));
-      await tester.pump(const Duration(milliseconds: 16));
-      if (turned().isNotEmpty) seen++;
+      // Nothing but hours: they only scroll.
+      expect(find.text('08:00').hitTestable(), findsOneWidget);
+      expect(await scroll(), 0);
+      expect(find.text('08:00').hitTestable(), findsNothing);
+      await tester.dragFrom(const Offset(600, 300), const Offset(0, 330));
+      await tester.pumpAndSettle();
+
+      await insert(
+        tester,
+        'Réunion',
+        DateTime.utc(2026, 11, 3, 9),
+        DateTime.utc(2026, 11, 3, 10),
+      );
+      expect(await scroll(), greaterThan(8));
+      expect(flying(tester), isEmpty);
+      expect(find.text('Réunion').hitTestable(), findsNothing);
+
+      // Back at the top of the day, everything has landed, and opens.
+      await tester.dragFrom(const Offset(600, 300), const Offset(0, 330));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Réunion'));
+      await tester.pump(doubleTapWait);
+      await tester.pumpAndSettle();
+      expect(find.byType(PoulScaffold), findsWidgets);
+      expect(find.text('Jour'), findsNothing);
+      await unmount(tester);
+    });
+  }
+
+  group('from month to month', () {
+    // November and December 2026, two events nowhere else than in theirs.
+    Future<void> open(WidgetTester tester) async {
+      await pumpApp(tester, size: const Size(1100, 700));
+      for (final (title, month) in [('Novembre', 11), ('Décembre', 12)]) {
+        await insert(
+          tester,
+          title,
+          DateTime.utc(2026, month, 17, 9),
+          DateTime.utc(2026, month, 17, 10),
+        );
+      }
     }
-    expect(seen, greaterThan(10));
-    await finger.up();
-    await tester.pumpAndSettle();
-    expect(turned(), isEmpty);
-    expect(tester.getRect(find.text('Réunion')).bottom, lessThan(line + 60));
 
-    // Back at the top of the day, everything has landed, and opens.
-    await tester.dragFrom(const Offset(600, 300), const Offset(0, 330));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Réunion'));
-    await tester.pump(doubleTapWait);
-    await tester.pumpAndSettle();
-    expect(find.byType(PoulScaffold), findsWidgets);
-    expect(find.text('Jour'), findsNothing);
-    await unmount(tester);
+    Iterable<RenderSideFly> inTheAir(WidgetTester tester) => tester
+        .allRenderObjects
+        .whereType<RenderSideFly>()
+        .where((event) => event.inTheAir);
+
+    /// Where the text is painted, flight included.
+    double x(WidgetTester tester, String title) {
+      RenderObject? o = tester.renderObject(find.text(title));
+      while (o is! RenderSideFly) {
+        o = o!.parent;
+      }
+      return o.seenAt.dx;
+    }
+
+    /// Every place of [title], frame after frame, until nothing moves.
+    Future<Map<String, List<double>>> watch(WidgetTester tester) async {
+      final places = <String, List<double>>{'Novembre': [], 'Décembre': []};
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        for (final MapEntry(key: title, value: list) in places.entries) {
+          if (find.text(title).evaluate().isNotEmpty) {
+            list.add(x(tester, title));
+          }
+        }
+      }
+      await tester.pumpAndSettle();
+      return places;
+    }
+
+    testWidgets('swiped to the left, events leave to the left and the new '
+        'ones land from the right, and back', (tester) async {
+      await open(tester);
+      final home = x(tester, 'Novembre');
+      await tester.fling(
+        find.text('Novembre').first,
+        const Offset(-300, 0),
+        1000,
+      );
+      var seen = await watch(tester);
+      expect(find.text('Décembre 2026'), findsOneWidget);
+      expect(find.text('Novembre'), findsNothing);
+      expect(seen['Novembre']!.reduce(min), lessThan(home - 300));
+      expect(seen['Novembre']!.reduce(max), lessThan(home + 10));
+      final there = x(tester, 'Décembre');
+      expect(seen['Décembre']!.reduce(max), greaterThan(there + 300));
+      expect(seen['Décembre']!.reduce(min), greaterThan(there - 10));
+
+      await tester.tap(find.byTooltip('Précédent'));
+      seen = await watch(tester);
+      expect(find.text('Décembre'), findsNothing);
+      expect(seen['Décembre']!.reduce(max), greaterThan(there + 300));
+      expect(seen['Novembre']!.reduce(min), lessThan(home - 300));
+      expect(x(tester, 'Novembre'), home);
+      expect(inTheAir(tester), isEmpty);
+      await unmount(tester);
+    });
+
+    testWidgets('the grid does not wait for the events', (tester) async {
+      await open(tester);
+      await tester.tap(find.byTooltip('Suivant'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      // Still in the air, but a day can already be opened.
+      expect(inTheAir(tester), isNotEmpty);
+      await tester.tapAt(tester.getCenter(find.text('9').first));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('9 décembre'), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('turned faster than they fly, and by the keyboard', (
+      tester,
+    ) async {
+      await open(tester);
+      for (var i = 0; i < 5; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+      for (var i = 0; i < 5; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.pageUp);
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('Novembre 2026'), findsOneWidget);
+      expect(find.text('Novembre').hitTestable(), findsOneWidget);
+      expect(find.text('Décembre'), findsNothing);
+
+      // From a day chosen with the keyboard, the keys go on working.
+      Focus.of(tester.element(find.text('9').first)).requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+      await tester.pumpAndSettle();
+      expect(find.text('Janvier 2027'), findsOneWidget);
+
+      // An event added to a month without any is simply there.
+      await insert(
+        tester,
+        'Galette',
+        DateTime.utc(2027, 1, 20, 9),
+        DateTime.utc(2027, 1, 20, 10),
+      );
+      expect(inTheAir(tester), isEmpty);
+      await unmount(tester);
+    });
+
+    testWidgets('without animations, they only fade', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await open(tester);
+      final home = x(tester, 'Novembre');
+      await tester.tap(find.byTooltip('Suivant'));
+      final seen = await watch(tester);
+      expect(seen['Novembre']!.toSet(), {home});
+      expect(seen['Décembre']!.toSet(), {x(tester, 'Décembre')});
+      await unmount(tester);
+    });
   });
 
   testWidgets('overlapping events are flagged', (tester) async {
