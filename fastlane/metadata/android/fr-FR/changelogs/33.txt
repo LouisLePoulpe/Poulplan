@@ -1,0 +1,3 @@
+Nouvel habillage PoulApp, icône et widgets refaits.
+Compte PoulApp facultatif, chiffré sur l'appareil avant l'envoi.
+Les tâches datées de PoulPoints et les repas de PoulPitance s'affichent dans le calendrier.

@@ -94,8 +94,11 @@ Généré par `dart run tool/license_audit.dart` (dépendances d'exécution Dart
 | pointycastle | 4.0.0 | MIT |
 | posix | 6.5.4 | MIT |
 | postgrest | 2.9.1 | MIT |
+| poul_commun | 1.0.0 | MIT (code commun, `poulapp/`) |
+| poul_synchro | 0.1.0 | MIT (code commun, `poulapp/`) |
 | proj4dart | 3.0.0 | MIT |
 | pub_semver | 2.2.1 | BSD-3-Clause |
+| qr | 4.0.1 | BSD-3-Clause |
 | realtime_client | 2.13.2 | MIT |
 | record_use | 0.6.0 | BSD-3-Clause |
 | riverpod | 3.4.3 | MIT |
@@ -146,3 +149,5 @@ bibliothèque de suivi.
 - Vacances scolaires : données ouvertes du ministère de l'Éducation nationale
   (Licence Ouverte).
 - SQLite : domaine public.
+- Polices Fredoka et Nunito : SIL Open Font License 1.1 (textes dans
+  `poulapp/poul_commun/fonts/`).

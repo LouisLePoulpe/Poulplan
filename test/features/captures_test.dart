@@ -17,7 +17,8 @@ import 'package:poulplan/features/calendar/providers/calendar_providers.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
 /// Pictures of the screens, to look at them:
-/// `CAPTURES=build/captures flutter test test/features/captures_test.dart`.
+/// `CAPTURES=build/captures flutter test test/features/captures_test.dart`,
+/// and `CAPTURES_SIZE=1280x720` for a wide window (`docs/screenshots`).
 void main() {
   final asked = Platform.environment['CAPTURES'] != null;
   setUpAll(() async {
@@ -43,7 +44,15 @@ void main() {
       tester,
     ) async {
       final db = AppDatabase(NativeDatabase.memory());
-      usePhone(tester);
+      final wide = Platform.environment['CAPTURES_SIZE']?.split('x');
+      if (wide == null) {
+        usePhone(tester);
+      } else {
+        usePhone(
+          tester,
+          size: Size(double.parse(wide[0]), double.parse(wide[1])),
+        );
+      }
       tester.platformDispatcher.platformBrightnessTestValue = dark
           ? Brightness.dark
           : Brightness.light;

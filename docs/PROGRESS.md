@@ -1,6 +1,6 @@
 # Avancement
 
-Dernière mise à jour : 2026-12-30
+Dernière mise à jour : 2026-12-31
 
 | Jalon | État |
 |---|---|
@@ -14,7 +14,7 @@ Dernière mise à jour : 2026-12-30
 | v0.7.0 Fonctions complémentaires | **Terminé** — validé par Louis le 2026-11-04 (tests E1–E6), version 0.7.1 |
 | v0.8.0 Navigation | **Terminé** — validé par Louis le 2026-11-08 (cartes, trajets, widgets 0.8.3) |
 | v1.0.0 Version stable | **Terminé** — validé par Louis le 2026-11-08 (rapport : `docs/RAPPORT_V1.md`) |
-| v1.6.0 Écosystème PoulApp | **En cours** (branche `feat/poulapp`) — style, icône, widgets, compte PoulApp, tâches et repas des autres applis : faits et testés sur PC ; à valider par Louis avec la version d'essai |
+| v1.6.0 Écosystème PoulApp | **En usage** — style, icône, widgets, compte PoulApp, tâches et repas des autres applis. 1.6.2 installée sur le Pixel, la tablette et le PC, publiée le 2026-12-31 ; reste à confirmer par Louis au quotidien |
 
 ## Reprendre le travail à froid
 ```bash
