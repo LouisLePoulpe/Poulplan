@@ -15,7 +15,7 @@ Dernière mise à jour : 2026-12-31
 | v0.8.0 Navigation | **Terminé** — validé par Louis le 2026-11-08 (cartes, trajets, widgets 0.8.3) |
 | v1.0.0 Version stable | **Terminé** — validé par Louis le 2026-11-08 (rapport : `docs/RAPPORT_V1.md`) |
 | v1.6.0 Écosystème PoulApp | **En usage** — style, icône, widgets, compte PoulApp, tâches et repas des autres applis. 1.6.2 installée sur le Pixel, la tablette et le PC, publiée le 2026-12-31 ; reste à confirmer par Louis au quotidien |
-| v1.8.0 Catégories communes avec PoulPoints | **Codé et testé** (tests, et les deux applis ensemble sur émulateur avec un faux serveur) — ni publié ni installé ; à essayer par Louis avec ses vrais appareils |
+| v1.8.0 Catégories communes avec PoulPoints | **Codé et testé** (tests, et les deux applis ensemble sur émulateur avec un faux serveur) — publié le 2026-12-31 ; à essayer par Louis avec ses vrais appareils |
 
 ## Reprendre le travail à froid
 ```bash
