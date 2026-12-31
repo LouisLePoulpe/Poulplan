@@ -63,6 +63,11 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="1.7.0" date="2026-12-31">
+      <description>
+        <p>Install the other PoulApp apps from the family screen, and be told about new versions with a PoulApp account.</p>
+      </description>
+    </release>
     <release version="1.6.2" date="2026-12-31">
       <description>
         <p>New look shared by the PoulApp family, Month widget, optional encrypted PoulApp account, tasks from PoulPoints and meals from PoulPitance shown in the calendar.</p>

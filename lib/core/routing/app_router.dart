@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:poul_commun/poul_commun.dart' show PoulApp, PoulUpdates;
 
 import '../../domain/editing/event_draft.dart';
 import '../../features/birthdays/presentation/birthdays_page.dart';
@@ -11,6 +12,7 @@ import '../../features/settings/presentation/settings_page.dart';
 import '../../features/backup/presentation/backup_page.dart';
 import '../../features/storage/presentation/storage_page.dart';
 import '../../data/maps/map_tiles.dart';
+import '../../data/providers.dart';
 import '../../features/maps/presentation/event_map_page.dart';
 import '../../features/maps/presentation/maps_settings_page.dart';
 import '../../features/maps/presentation/zone_page.dart';
@@ -44,7 +46,14 @@ GoRouter createRouter() => GoRouter(
   routes: [
     GoRoute(
       path: Routes.home,
-      builder: (context, state) => const CalendarPage(),
+      builder: (context, state) => Consumer(
+        builder: (context, ref, page) => PoulUpdates(
+          app: PoulApp.plan,
+          account: ref.watch(accountProvider),
+          child: page!,
+        ),
+        child: const CalendarPage(),
+      ),
     ),
     GoRoute(
       path: Routes.settings,

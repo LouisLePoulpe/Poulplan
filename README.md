@@ -77,7 +77,10 @@ l'adresse e-mail du compte. Services réseau utilisés seulement
 à la demande : recherche d'adresse [Nominatim](https://nominatim.org/),
 trajets [OSRM de FOSSGIS](https://routing.openstreetmap.de/), fond de carte
 [OpenFreeMap](https://openfreemap.org/) — données © contributeurs
-OpenStreetMap. Aucune publicité, aucun pistage.
+OpenStreetMap. La liste des versions publiées des applis PoulApp est lue sur
+GitHub en ouvrant « La famille Poulp » et, avec un compte PoulApp, à l'ouverture
+de l'appli (au plus toutes les six heures) ; rien ne s'installe sans accord.
+Aucune publicité, aucun pistage.
 
 ## Licence
 
