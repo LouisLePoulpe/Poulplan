@@ -32,7 +32,8 @@ compte ni connexion ; la synchronisation entre appareils est facultative.
 - **Sauvegardes** automatiques locales et cloud, restauration, export ICS ;
   **verrouillage** par code ou biométrie ; espace de stockage et nettoyage.
 - **Avec les autres applis PoulApp** (facultatif) : les tâches datées de
-  PoulPoints et les repas de PoulPitance s'affichent dans le calendrier.
+  PoulPoints et les repas de PoulPitance s'affichent dans le calendrier ; les
+  catégories sont les mêmes que dans PoulPoints.
 - **Synchronisation facultative** (compte PoulApp, chiffré sur l'appareil avant
   l'envoi, ou serveur Supabase) : modifications enregistrées localement d'abord, fusion champ par champ, conflits soumis à
   l'utilisateur seulement quand ils sont réels.

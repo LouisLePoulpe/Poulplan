@@ -63,6 +63,11 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="1.8.0" date="2026-12-31">
+      <description>
+        <p>With a PoulApp account, the categories are the same as in PoulPoints. A new name or colour now reaches the other devices.</p>
+      </description>
+    </release>
     <release version="1.7.0" date="2026-12-31">
       <description>
         <p>Install the other PoulApp apps from the family screen, and be told about new versions with a PoulApp account.</p>

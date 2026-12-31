@@ -556,6 +556,12 @@ abstract class AppLocalizations {
   /// **'Le nom est obligatoire'**
   String get errorEmptyName;
 
+  /// No description provided for @errorCategoryExists.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette catégorie existe déjà'**
+  String get errorCategoryExists;
+
   /// No description provided for @deleteCategoryTitle.
   ///
   /// In fr, this message translates to:
@@ -567,6 +573,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Les événements de cette catégorie sont conservés et reprennent la couleur par défaut.'**
   String get deleteCategoryBody;
+
+  /// No description provided for @deleteCategoryShared.
+  ///
+  /// In fr, this message translates to:
+  /// **'Elle disparaît aussi de PoulPoints, où ses tâches passent dans « {name} ».'**
+  String deleteCategoryShared(String name);
 
   /// No description provided for @settingsCategoriesSubtitle.
   ///

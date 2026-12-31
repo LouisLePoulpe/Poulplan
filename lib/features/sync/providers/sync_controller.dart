@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:poul_synchro/account.dart';
+import 'package:poul_commun/poul_commun.dart';
 import 'package:supabase/supabase.dart';
 
 import '../../../core/config/cloud_config.dart';
@@ -184,7 +184,11 @@ class SyncController extends Notifier<SyncStatus> {
       if (state.signedIn) state = const SyncStatus(phase: SyncPhase.signedOut);
       return;
     }
-    if (_remote != null) return;
+    if (_remote != null) {
+      // Changed in PoulPoints.
+      if (account.categoriesWaiting(PoulApp.plan)) await syncNow();
+      return;
+    }
     final remote = _remote = PoulRemote(ref.read(databaseProvider), account);
     await remote.open();
     if (!ref.mounted || _remote != remote) return;
@@ -203,9 +207,31 @@ class SyncController extends Notifier<SyncStatus> {
     await account.exchangeOwn(PoulRemote.app);
     account.own(PoulRemote.app).takeChanges();
     await _engine!.sync();
+    await _shareCategories(account);
     if (account.own(PoulRemote.app).hasUnsent) {
       await account.exchangeOwn(PoulRemote.app);
     }
+  }
+
+  /// The categories are the same as in PoulPoints.
+  Future<void> _shareCategories(PoulAccount account) async {
+    try {
+      await account.exchangePersonal();
+    } on AccountException {
+      // Something is still on its way: next time.
+      return;
+    }
+    final categories = ref.read(categoryRepositoryProvider);
+    final step = account.compareCategories(
+      PoulApp.plan,
+      await categories.toShare(),
+    );
+    if (step.changes.isNotEmpty) {
+      await categories.applyShared(step.changes);
+      await _engine!.sync();
+    }
+    step.commit();
+    if (account.personal.hasUnsent) await account.exchangePersonal();
   }
 
   Future<void> _restore() async {

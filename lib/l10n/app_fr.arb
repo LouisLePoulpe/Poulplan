@@ -119,8 +119,10 @@
   "editCategory": "Modifier la catégorie",
   "fieldName": "Nom",
   "errorEmptyName": "Le nom est obligatoire",
+  "errorCategoryExists": "Cette catégorie existe déjà",
   "deleteCategoryTitle": "Supprimer « {name} » ?",
   "deleteCategoryBody": "Les événements de cette catégorie sont conservés et reprennent la couleur par défaut.",
+  "deleteCategoryShared": "Elle disparaît aussi de PoulPoints, où ses tâches passent dans « {name} ».",
   "settingsCategoriesSubtitle": "Noms et couleurs des catégories d'événements",
   "@agendaFrom": {
     "placeholders": {
@@ -146,6 +148,13 @@
   "@overlapsWith": {
     "placeholders": {
       "titles": {
+        "type": "String"
+      }
+    }
+  },
+  "@deleteCategoryShared": {
+    "placeholders": {
+      "name": {
         "type": "String"
       }
     }

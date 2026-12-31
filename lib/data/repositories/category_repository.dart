@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:poul_commun/poul_commun.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../domain/entities/event_category.dart';
@@ -66,6 +67,7 @@ class CategoryRepository {
         updatedAt: Value(_now()),
       ),
     );
+    await _changed(category.id);
   }
 
   /// Soft delete. Events keep their category id and fall back to the
@@ -77,6 +79,53 @@ class CategoryRepository {
     );
     await _changed(id);
   }
+
+  /// As the other apps of the family see them.
+  Future<List<OwnCategory>> toShare() async => [
+    for (final c in await watchAll().first)
+      OwnCategory(
+        c.id,
+        name: c.name,
+        color: c.color,
+        // Not the ones every new installation starts with.
+        chosen: !defaultCategories.any(
+          (d) => d.id == c.id && d.color == c.color,
+        ),
+      ),
+  ];
+
+  /// What was changed in another app of the family. Written alike by every
+  /// device, order and date included: they have nothing to settle afterwards.
+  Future<void> applyShared(List<CategoryChange> changes) async {
+    await _db.transaction(() async {
+      final now = _now();
+      for (final c in changes) {
+        final row = CategoriesCompanion(
+          name: c.removed ? const Value.absent() : Value(c.name),
+          color: c.removed ? const Value.absent() : Value(c.color),
+          updatedAt: Value(now),
+          deletedAt: Value(c.removed ? now : null),
+        );
+        final known = await (_db.update(
+          _db.categories,
+        )..where((r) => r.id.equals(c.ref))).write(row);
+        if (known > 0 || c.removed) continue;
+        await _db
+            .into(_db.categories)
+            .insert(
+              row.copyWith(
+                id: Value(c.ref),
+                createdAt: const Value(0),
+                sortOrder: const Value(_sharedOrder),
+              ),
+            );
+      }
+    });
+    await recorder?.record('category', [for (final c in changes) c.ref]);
+  }
+
+  /// After those created here, by name.
+  static const _sharedOrder = 1000;
 
   static EventCategory _toEntity(CategoryRow r) => EventCategory(
     id: r.id,

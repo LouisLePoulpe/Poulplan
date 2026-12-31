@@ -275,6 +275,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get errorEmptyName => 'Le nom est obligatoire';
 
   @override
+  String get errorCategoryExists => 'Cette catégorie existe déjà';
+
+  @override
   String deleteCategoryTitle(String name) {
     return 'Supprimer « $name » ?';
   }
@@ -282,6 +285,11 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get deleteCategoryBody =>
       'Les événements de cette catégorie sont conservés et reprennent la couleur par défaut.';
+
+  @override
+  String deleteCategoryShared(String name) {
+    return 'Elle disparaît aussi de PoulPoints, où ses tâches passent dans « $name ».';
+  }
 
   @override
   String get settingsCategoriesSubtitle =>

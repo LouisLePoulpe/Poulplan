@@ -5,12 +5,13 @@ import 'package:drift/drift.dart' show InsertMode, Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:poul_synchro/account.dart';
+import 'package:poul_commun/poul_commun.dart';
 import 'package:poulplan/data/db/app_database.dart';
 import 'package:poulplan/data/providers.dart';
 import 'package:poulplan/data/sync/change_recorder.dart';
 import 'package:poulplan/domain/calendar/day.dart';
 import 'package:poulplan/domain/entities/calendar_event.dart';
+import 'package:poulplan/domain/entities/event_category.dart';
 import 'package:poulplan/features/sync/providers/sync_controller.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
@@ -285,5 +286,201 @@ void main() {
     });
     await c.account.signIn('autre@example.com', 'secret');
     await until(() async => (await c.titles()).contains('Repas'));
+  });
+
+  group('categories', () {
+    Future<Map<String, int>> of(Device d) async => {
+      for (final c
+          in await d.box.read(categoryRepositoryProvider).watchAll().first)
+        c.name: c.color,
+    };
+    Future<void> alter(Device d, String name, {String? to, int? color}) async {
+      final repository = d.box.read(categoryRepositoryProvider);
+      final c = (await repository.watchAll().first).singleWhere(
+        (c) => c.name == name,
+      );
+      await repository.update(
+        EventCategory(
+          id: c.id,
+          name: to ?? c.name,
+          color: color ?? c.color,
+          sortOrder: c.sortOrder,
+        ),
+      );
+    }
+
+    Future<void> noQuestion() async {
+      for (final d in [a, b]) {
+        expect(await d.db.select(d.db.syncConflicts).get(), isEmpty);
+      }
+    }
+
+    test('a new name or colour reaches the other device', () async {
+      await signIn();
+      await alter(a, 'Travail', to: 'Boulot', color: 1);
+      await a.sync.syncNow();
+      await until(() async => (await of(b))['Boulot'] == 1);
+      expect(await of(b), hasLength(4));
+      await noQuestion();
+    });
+
+    test('changed before 1.8.0, when it was not sent: it goes too', () async {
+      await signIn();
+      await (a.db.update(a.db.categories)
+            ..where((c) => c.id.equals('default-work')))
+          .write(const CategoriesCompanion(color: Value(7)));
+      await a.sync.syncNow();
+      await until(() async => (await of(b))['Travail'] == 7);
+      await noQuestion();
+    });
+
+    test('a new device takes the list as it is', () async {
+      await a.account.create(
+        email: 'louis@example.com',
+        password: 'secret',
+        name: 'Louis',
+      );
+      await until(() => a.status.lastSync != null);
+      await alter(a, 'Travail', to: 'Boulot', color: 1);
+      await a.box.read(categoryRepositoryProvider).delete('default-health');
+      await a.sync.syncNow();
+      await until(() => !a.account.own('plan').hasUnsent);
+      await b.account.signIn('louis@example.com', 'secret');
+      await until(() => b.status.lastSync != null);
+      expect((await of(b)).keys, ['Personnel', 'Boulot', 'Famille']);
+      expect(await of(b), await of(a));
+      await noQuestion();
+    });
+
+    group('shared with PoulPoints', () {
+      late PoulAccount points;
+      Map<String, int> list = {};
+
+      /// As PoulPoints does, with [here] as its list.
+      Future<void> exchange(Map<String, int> here) async {
+        await points.exchangeOwn('points');
+        await points.exchangePersonal();
+        final step = points.compareCategories(PoulApp.points, [
+          for (final c in here.entries)
+            OwnCategory(c.key, name: c.key, color: c.value),
+        ], byName: true);
+        list = {...here};
+        for (final c in step.changes) {
+          list.remove(c.ref);
+        }
+        for (final c in step.changes) {
+          if (!c.removed) list[c.name] = c.color;
+        }
+        step.commit();
+        await points.exchangePersonal();
+        await points.exchangeOwn('points');
+      }
+
+      setUp(() async {
+        await signIn();
+        points = PoulAccount(
+          Eurobase(server.url, FakeEurobase.key),
+          MemoryAccountStore(),
+          derive: (email, password) async =>
+              AccountKey.fromPassword(email, password, iterations: 2),
+        )..open();
+        await points.signIn('louis@example.com', 'secret');
+        await exchange({'Travail': 5, 'Jardin': 6});
+      });
+      tearDown(() => points.stop());
+
+      test('one list for both, on every device', () async {
+        expect(list.keys.toSet(), {
+          'Travail',
+          'Jardin',
+          'Personnel',
+          'Famille',
+          'Santé',
+        });
+        // A colour chosen there, against the one every installation has.
+        expect(list['Travail'], 5);
+        for (final d in [a, b]) {
+          await until(
+            () async =>
+                (await of(d))['Travail'] == 5 && (await of(d))['Jardin'] == 6,
+          );
+          expect(await of(d), hasLength(5));
+        }
+        await noQuestion();
+      });
+
+      test('changed there: seen here at once, the events follow', () async {
+        final event = await a.box
+            .read(eventRepositoryProvider)
+            .create(
+              title: 'Réunion',
+              start: DateTime.utc(2026, 11, 3, 9),
+              end: DateTime.utc(2026, 11, 3, 10),
+              timeZone: 'UTC',
+              categoryId: 'default-work',
+            );
+        // As the app does for a new name: under the same number.
+        await points.exchangePersonal();
+        final step = points.compareCategories(
+          PoulApp.points,
+          [
+            for (final c in list.entries)
+              if (c.key != 'Travail')
+                OwnCategory(c.key, name: c.key, color: c.value),
+            const OwnCategory('Boulot', name: 'Boulot', color: 9),
+          ],
+          byName: true,
+          renamed: {
+            for (final id in points.personal.all('category').entries)
+              if (id.value['name'] == 'Travail') id.key: 'Boulot',
+          },
+        )..commit();
+        expect(step.changes, isEmpty);
+        await points.exchangePersonal();
+        await until(() async => (await of(a))['Boulot'] == 9);
+        await until(() async => (await of(b))['Boulot'] == 9);
+        expect((await of(a)).keys, isNot(contains('Travail')));
+        expect((await a.events()).single.id, event.id);
+        expect((await a.events()).single.categoryId, 'default-work');
+        await noQuestion();
+      });
+
+      test('changed here: seen there', () async {
+        await until(() async => (await of(a)).containsKey('Jardin'));
+        await alter(a, 'Jardin', to: 'Potager', color: 3);
+        await a.box.read(categoryRepositoryProvider).delete('default-health');
+        await a.sync.syncNow();
+        await until(() async {
+          await exchange(list);
+          return list['Potager'] == 3;
+        });
+        expect(list.keys, isNot(contains('Jardin')));
+        expect(list.keys, isNot(contains('Santé')));
+      });
+
+      test('removed there: the events stay, without it', () async {
+        await until(() async => (await of(a)).containsKey('Jardin'));
+        final jardin =
+            (await a.box.read(categoryRepositoryProvider).watchAll().first)
+                .singleWhere((c) => c.name == 'Jardin');
+        await a.add('Semis');
+        await a.change('Semis', (e) => e.copyWith(categoryId: () => jardin.id));
+        await a.sync.syncNow();
+        await exchange({...list}..remove('Jardin'));
+        await until(() async => !(await of(a)).containsKey('Jardin'));
+        await until(() async => !(await of(b)).containsKey('Jardin'));
+        expect(await a.titles(), {'Semis'});
+        // Created again there: the event finds its category.
+        await exchange({...list, 'Jardin': 8});
+        await until(() async => (await of(a))['Jardin'] == 8);
+        expect(
+          (await a.box.read(categoryRepositoryProvider).watchAll().first)
+              .singleWhere((c) => c.name == 'Jardin')
+              .id,
+          jardin.id,
+        );
+        await noQuestion();
+      });
+    });
   });
 }

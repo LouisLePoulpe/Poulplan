@@ -15,6 +15,7 @@ class CategoriesPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final categories = ref.watch(categoriesProvider).value ?? const [];
     final repository = ref.read(categoryRepositoryProvider);
+    final shared = ref.watch(accountProvider)?.signedIn ?? false;
 
     return PoulScaffold(
       appBar: AppBar(title: Text(l10n.categories)),
@@ -22,7 +23,7 @@ class CategoriesPage extends ConsumerWidget {
         icon: const Icon(Icons.add),
         label: Text(l10n.newCategory),
         onPressed: () async {
-          final result = await _editCategory(context, null);
+          final result = await _editCategory(context, null, categories);
           if (result != null) {
             await repository.create(name: result.name, color: result.color);
           }
@@ -35,7 +36,7 @@ class CategoriesPage extends ConsumerWidget {
               leading: CircleAvatar(backgroundColor: Color(c.color)),
               title: Text(c.name),
               onTap: () async {
-                final result = await _editCategory(context, c);
+                final result = await _editCategory(context, c, categories);
                 if (result != null) {
                   await repository.update(
                     EventCategory(
@@ -55,7 +56,18 @@ class CategoriesPage extends ConsumerWidget {
                     context: context,
                     builder: (context) => AlertDialog(
                       title: Text(l10n.deleteCategoryTitle(c.name)),
-                      content: Text(l10n.deleteCategoryBody),
+                      content: Text(
+                        [
+                          l10n.deleteCategoryBody,
+                          if (shared)
+                            l10n.deleteCategoryShared(
+                              categoryAfter([
+                                for (final other in categories)
+                                  if (other.id != c.id) other.name,
+                              ]),
+                            ),
+                        ].join('\n\n'),
+                      ),
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.pop(context, false),
@@ -81,15 +93,25 @@ class CategoriesPage extends ConsumerWidget {
 Future<({String name, int color})?> _editCategory(
   BuildContext context,
   EventCategory? category,
+  List<EventCategory> all,
 ) => showDialog(
   context: context,
-  builder: (context) => _CategoryDialog(category: category),
+  builder: (context) => _CategoryDialog(
+    category: category,
+    taken: {
+      for (final c in all)
+        if (c.id != category?.id) categoryKey(c.name),
+    },
+  ),
 );
 
 class _CategoryDialog extends StatefulWidget {
-  const _CategoryDialog({required this.category});
+  const _CategoryDialog({required this.category, required this.taken});
 
   final EventCategory? category;
+
+  /// The names of the others: PoulPoints knows its categories by name.
+  final Set<String> taken;
 
   @override
   State<_CategoryDialog> createState() => _CategoryDialogState();
@@ -110,6 +132,10 @@ class _CategoryDialogState extends State<_CategoryDialog> {
     final name = _name.text.trim();
     if (name.isEmpty) {
       setState(() => _error = AppLocalizations.of(context).errorEmptyName);
+      return;
+    }
+    if (widget.taken.contains(categoryKey(name))) {
+      setState(() => _error = AppLocalizations.of(context).errorCategoryExists);
       return;
     }
     Navigator.of(context).pop((name: name, color: _color));

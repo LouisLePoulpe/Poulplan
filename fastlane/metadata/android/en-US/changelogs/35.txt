@@ -1,0 +1,2 @@
+Categories are the same as in PoulPoints: what you change in one app changes in the other (with a PoulApp account).
+Fixed: a category's new name or colour reaches your other devices.

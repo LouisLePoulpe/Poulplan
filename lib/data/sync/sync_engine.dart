@@ -55,8 +55,9 @@ class SyncEngine {
   HlcClock get _clock => _recorder.clock;
 
   Future<SyncReport> sync() async {
-    await _trackUnrecorded();
+    await _trackUnrecorded(untouched: false);
     var pulled = await _pull();
+    await _trackUnrecorded(untouched: true);
     var pushed = 0;
     for (var round = 0; round < _maxRounds; round++) {
       final result = await _push();
@@ -76,7 +77,10 @@ class SyncEngine {
     return SyncReport(pulled: pulled, pushed: pushed, conflicts: conflicts);
   }
 
-  Future<void> _trackUnrecorded() async {
+  /// [untouched]: also the default categories nobody ever changed here. Not
+  /// before the first pull: this device knows nothing about them, and must
+  /// not speak against what was made of them elsewhere.
+  Future<void> _trackUnrecorded({required bool untouched}) async {
     for (final codec in codecs) {
       final tracked =
           await (_db.selectOnly(_db.syncMeta)
@@ -85,6 +89,16 @@ class SyncEngine {
               .map((r) => r.read(_db.syncMeta.recordId)!)
               .get();
       final ids = (await codec.allIds(_db)).toSet()..removeAll(tracked);
+      if (codec.entity == 'category') {
+        // Until 1.7.0, a new name or colour was not recorded.
+        await _recorder.record(codec.entity, tracked);
+        if (!untouched) {
+          final rows = await (_db.select(
+            _db.categories,
+          )..where((c) => c.updatedAt.equals(0))).get();
+          ids.removeAll([for (final row in rows) row.id]);
+        }
+      }
       if (ids.isNotEmpty) await _recorder.record(codec.entity, ids);
     }
   }
