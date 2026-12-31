@@ -15,6 +15,7 @@ Dernière mise à jour : 2026-12-31
 | v0.8.0 Navigation | **Terminé** — validé par Louis le 2026-11-08 (cartes, trajets, widgets 0.8.3) |
 | v1.0.0 Version stable | **Terminé** — validé par Louis le 2026-11-08 (rapport : `docs/RAPPORT_V1.md`) |
 | v1.6.0 Écosystème PoulApp | **En usage** — style, icône, widgets, compte PoulApp, tâches et repas des autres applis. 1.6.2 installée sur le Pixel, la tablette et le PC, publiée le 2026-12-31 ; reste à confirmer par Louis au quotidien |
+| v1.8.0 Catégories communes avec PoulPoints | **Codé et testé** (tests, et les deux applis ensemble sur émulateur avec un faux serveur) — ni publié ni installé ; à essayer par Louis avec ses vrais appareils |
 
 ## Reprendre le travail à froid
 ```bash
@@ -213,6 +214,7 @@ Mini-plan : audit des licences → performances (gros volume) → accessibilité
 - Non testé : construction Flatpak, recette F-Droid réelle, lecteurs d'écran → `docs/RAPPORT_V1.md`.
 
 ## Journal
+- 2026-12-31 : 1.8.0 — catégories communes avec PoulPoints, dans les deux sens. Bug trouvé et corrigé : le nouveau nom ou la nouvelle couleur d'une catégorie ne partait jamais vers les autres appareils ; ceux changés avant la 1.8.0 partent à la première synchro. Essayé sur émulateur (faux serveur) : renommer, recolorer, créer, supprimer dans chaque appli, tâche et widget de PoulPoints qui suivent. Pas vérifié : vrais appareils, vrai serveur, PC à l'écran. Tests : `flutter test --concurrency=3` (29 s) ; sans cela, le lanceur peut rester bloqué à la fin.
 - 2026-12-29 : 1.5.1 validée par Louis (« Oui, publie ») et taguée, CI verte.
 - 2026-12-29 : 1.5.1 — retour de Louis (« ça fonctionne bien mais ça serait mieux que ça apparaisse comme une activité et pas 3 ») : l'événement et ses trajets forment un seul bloc (même barre, pas d'espace, coins arrondis aux extrémités seulement) dans l'app et les widgets Journée Android et KDE ; double-tap et menu aussi sur le trajet ; colonne étroite : « 20 min » seul. Sous Android, un événement à cheval sur plusieurs heures est aussi continu. Titre des événements de 15 min plus coupé dans les vues Jour/Semaine. KDE : Plasma 6.2 minimum (coins séparés, Qt 6.7). 363 tests, captures en clair et en sombre (démonstration).
 - 2026-12-29 : 1.5.0 — demande de Louis : **temps de trajet** saisi à la main. Éditeur : case « Temps de trajet » + minutes (15 proposées) ; vues Jour et Semaine, widgets Journée Android et KDE : bloc de la couleur de l'événement, plus pâle, avant et après (« Trajet · 20 min » dès qu'il y a la place). Schéma v9 (`travel_minutes`), synchronisé, repris par la copie et « Revenir… ». Placement commun aux trois (3 cas de référence ajoutés : seul, trajet qui empiète sur un autre événement, coupé à minuit). Tests : 363 Dart, 6 Kotlin, 8 cas KDE ; captures (calendrier de démonstration) en clair et en sombre. Installée : PC (copie `poulplan-avant-1.5.0.db`, base v8 → v9, 185 événements, rien en attente, KDE sans erreur) et Pixel (versionCode 28 → 29). Non vu sur appareil : un vrai trajet dans les widgets. Limites : trajet coupé à minuit ; absent des vues Mois et Agenda et du widget « À venir ».
