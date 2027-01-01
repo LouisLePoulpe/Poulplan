@@ -544,6 +544,36 @@ abstract class AppLocalizations {
   /// **'Modifier la catégorie'**
   String get editCategory;
 
+  /// No description provided for @newSubcategory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle sous-catégorie'**
+  String get newSubcategory;
+
+  /// No description provided for @addSubcategory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter une sous-catégorie dans {name}'**
+  String addSubcategory(String name);
+
+  /// No description provided for @categoryParent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans'**
+  String get categoryParent;
+
+  /// No description provided for @categoryMain.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune : catégorie principale'**
+  String get categoryMain;
+
+  /// No description provided for @categoryHasInside.
+  ///
+  /// In fr, this message translates to:
+  /// **'Elle contient des sous-catégories : elle reste une catégorie principale.'**
+  String get categoryHasInside;
+
   /// No description provided for @fieldName.
   ///
   /// In fr, this message translates to:
@@ -574,6 +604,24 @@ abstract class AppLocalizations {
   /// **'Les événements de cette catégorie sont conservés et reprennent la couleur par défaut.'**
   String get deleteCategoryBody;
 
+  /// No description provided for @deleteCategoryInside.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ses sous-catégories restent, en catégories principales.'**
+  String get deleteCategoryInside;
+
+  /// No description provided for @deleteSubcategoryBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ses événements passent dans « {name} ».'**
+  String deleteSubcategoryBody(String name);
+
+  /// No description provided for @deleteSubcategoryShared.
+  ///
+  /// In fr, this message translates to:
+  /// **'Elle disparaît aussi de PoulPoints et de PoulPicto : tâches et notes passent dans « {name} ».'**
+  String deleteSubcategoryShared(String name);
+
   /// No description provided for @deleteCategoryShared.
   ///
   /// In fr, this message translates to:
@@ -583,7 +631,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsCategoriesSubtitle.
   ///
   /// In fr, this message translates to:
-  /// **'Noms et couleurs des catégories d\'événements'**
+  /// **'Noms, couleurs et sous-catégories'**
   String get settingsCategoriesSubtitle;
 
   /// No description provided for @ok.

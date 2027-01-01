@@ -17,6 +17,7 @@ import '../../../domain/recurrence/recurrence_rule.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../calendar/presentation/event_actions.dart';
 import '../../calendar/providers/calendar_providers.dart';
+import '../../categories/presentation/categories_page.dart';
 import '../../categories/presentation/color_palette.dart';
 import 'quick_create.dart';
 import '../../maps/presentation/navigation_button.dart';
@@ -339,18 +340,13 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
                   for (final c in categories)
                     DropdownMenuItem(
                       value: c.id,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          CircleAvatar(
-                            radius: 6,
-                            backgroundColor: Color(c.color),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(c.name),
-                        ],
-                      ),
+                      child: CategoryLabel(c, indent: true),
                     ),
+                ],
+                // Where it is in the list says nothing once it is chosen.
+                selectedItemBuilder: (_) => [
+                  Center(child: Text(l10n.noCategory)),
+                  for (final c in categories) Center(child: CategoryLabel(c)),
                 ],
               ),
             ),

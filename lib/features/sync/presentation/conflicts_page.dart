@@ -6,6 +6,7 @@ import 'package:poul_commun/poul_commun.dart';
 
 import '../../../core/format/formatters.dart';
 import '../../../data/db/app_database.dart';
+import '../../../data/providers.dart';
 import '../../../domain/calendar/day.dart';
 import '../../../domain/sync/sync_record.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -44,8 +45,15 @@ class _ConflictCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final resolver = ref.read(conflictResolverProvider);
     final isDeletion = conflict.field == deletedField;
-    String show(String json) =>
-        _describe(context, conflict.field, jsonDecode(json), l10n);
+    final categories = ref.watch(categoriesProvider).value ?? const [];
+    String show(String json) {
+      final value = jsonDecode(json);
+      final name =
+          conflict.field == 'categoryId' || conflict.field == 'parentId'
+          ? categories.where((c) => c.id == value).firstOrNull?.name
+          : null;
+      return name ?? _describe(context, conflict.field, value, l10n);
+    }
 
     Future<void> choose({required bool keepLocal}) async {
       await resolver.resolve(conflict, keepLocal: keepLocal);
@@ -105,6 +113,7 @@ String _fieldLabel(String field, AppLocalizations l10n) => switch (field) {
   'endUtc' => l10n.fieldEnd,
   'timeZone' => l10n.fieldTimeZone,
   'categoryId' => l10n.fieldCategory,
+  'parentId' => l10n.categoryParent,
   'color' => l10n.fieldColor,
   'rrule' => l10n.fieldRecurrence,
   'name' => l10n.fieldName,

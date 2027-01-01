@@ -9,6 +9,7 @@ import '../../../data/providers.dart';
 import '../../../domain/calendar/day.dart';
 import '../../../domain/editing/event_draft.dart';
 import '../../../domain/entities/calendar_event.dart';
+import '../../../domain/entities/event_category.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../calendar/providers/calendar_providers.dart';
 
@@ -115,10 +116,39 @@ class _QuickCreateDialogState extends ConsumerState<_QuickCreateDialog> {
     navigator.pop(false);
   }
 
+  /// [main]: the chosen category, or the one it is in. Without its
+  /// sub-category, it is the category itself.
+  Widget _chips(List<EventCategory> of, String? main) => Wrap(
+    spacing: 6,
+    runSpacing: 6,
+    children: [
+      for (final c in of)
+        ChoiceChip(
+          avatar: CircleAvatar(backgroundColor: Color(c.color)),
+          label: Text(c.name),
+          selected: c.id == _draft.categoryId || c.id == main,
+          onSelected: (_) => setState(
+            () => _draft.categoryId = c.id == _draft.categoryId
+                ? c.parentId
+                : c.id,
+          ),
+        ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final categories = ref.watch(categoriesProvider).value ?? const [];
+    final chosen = categories
+        .where((c) => c.id == _draft.categoryId)
+        .firstOrNull;
+    // What is in the chosen one comes under it.
+    final main = chosen?.parentId ?? chosen?.id;
+    final inside = [
+      for (final c in categories)
+        if (main != null && c.parentId == main) c,
+    ];
     final when = _draft.allDay
         ? l10n.allDay
         : '${formatMinutes(_draft.startMinute)} – '
@@ -158,21 +188,17 @@ class _QuickCreateDialogState extends ConsumerState<_QuickCreateDialog> {
                     : [?ref.read(settingsProvider).defaultReminder];
               }),
             ),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final c in categories)
-                  ChoiceChip(
-                    avatar: CircleAvatar(backgroundColor: Color(c.color)),
-                    label: Text(c.name),
-                    selected: _draft.categoryId == c.id,
-                    onSelected: (selected) => setState(
-                      () => _draft.categoryId = selected ? c.id : null,
-                    ),
-                  ),
-              ],
-            ),
+            _chips([
+              for (final c in categories)
+                if (c.parentId == null) c,
+            ], main),
+            if (inside.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 20),
+                child: _chips(inside, main),
+              ),
+            ],
             Align(
               alignment: Alignment.centerRight,
               child: TextButton.icon(

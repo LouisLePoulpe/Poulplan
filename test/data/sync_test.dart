@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poul_commun/poul_commun.dart' show CategoryChange;
 import 'package:poulplan/data/db/app_database.dart';
 import 'package:poulplan/data/repositories/category_repository.dart';
 import 'package:poulplan/data/repositories/event_repository.dart';
@@ -10,6 +13,7 @@ import 'package:poulplan/data/sync/sync_engine.dart';
 import 'package:poulplan/data/sync/sync_remote.dart';
 import 'package:poulplan/domain/calendar/day.dart';
 import 'package:poulplan/domain/entities/calendar_event.dart';
+import 'package:poulplan/domain/search/search_query.dart';
 import 'package:poulplan/domain/sync/hlc.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
@@ -174,6 +178,134 @@ void main() {
     expect(await a.conflicts(), isEmpty);
     expect(await b.conflicts(), isEmpty);
     expect(await b.categories.watchAll().first, hasLength(4));
+  });
+
+  group('sub-categories', () {
+    Future<Map<String, String?>> tree(Device d) async {
+      final all = await d.categories.watchAll().first;
+      final names = {for (final c in all) c.id: c.name};
+      return {for (final c in all) c.name: names[c.parentId]};
+    }
+
+    test('go from one device to the other', () async {
+      await a.sync();
+      await b.sync();
+      await a.categories.create(
+        name: 'Jardin',
+        color: 1,
+        parentId: 'default-family',
+      );
+      await a.sync();
+      await b.sync();
+      expect(await tree(b), {
+        'Personnel': null,
+        'Travail': null,
+        'Famille': null,
+        'Jardin': 'Famille',
+        'Santé': null,
+      });
+      expect((await tree(b)).keys.toList().indexOf('Jardin'), 3);
+      await b.categories.delete('default-family');
+      await b.sync();
+      await a.sync();
+      expect(await tree(a), {
+        'Personnel': null,
+        'Travail': null,
+        'Santé': null,
+        'Jardin': null,
+      });
+      expect(await a.conflicts(), isEmpty);
+    });
+
+    test('removed: its events stay in the one it was in', () async {
+      final garden = await a.categories.create(
+        name: 'Jardin',
+        color: 1,
+        parentId: 'default-family',
+      );
+      final event = await a.events.create(
+        title: 'Tondre',
+        categoryId: garden.id,
+        start: DateTime.utc(2026, 3, 10, 9),
+        end: DateTime.utc(2026, 3, 10, 10),
+        timeZone: 'UTC',
+      );
+      await a.sync();
+      await b.sync();
+      await a.categories.delete(garden.id);
+      // The same said by another app, on the other device.
+      await b.categories.applyShared([CategoryChange.removed(garden.id)]);
+      for (final d in [a, b]) {
+        expect((await d.all()).single.categoryId, 'default-family');
+      }
+      await a.sync();
+      await b.sync();
+      await a.sync();
+      expect(await a.conflicts(), isEmpty);
+      expect(await b.conflicts(), isEmpty);
+      expect((await b.events.findById(event.id))!.categoryId, 'default-family');
+      expect(await tree(b), isNot(contains('Jardin')));
+    });
+
+    test('a search in a category finds what is in them', () async {
+      final garden = await a.categories.create(
+        name: 'Jardin',
+        color: 1,
+        parentId: 'default-family',
+      );
+      for (final category in [garden.id, 'default-family', 'default-work']) {
+        await a.events.create(
+          title: category,
+          categoryId: category,
+          start: DateTime.utc(2026, 3, 10, 9),
+          end: DateTime.utc(2026, 3, 10, 10),
+          timeZone: 'UTC',
+        );
+      }
+      Future<Set<String>> found(String id) async => {
+        for (final e in await a.events.search(SearchQuery(categoryIds: {id})))
+          e.title,
+      };
+      expect(await found('default-family'), {garden.id, 'default-family'});
+      expect(await found(garden.id), {garden.id});
+    });
+
+    test('nothing is said of them by a device that just got them', () async {
+      await a.sync();
+      await b.sync();
+      await a.categories.create(
+        name: 'Jardin',
+        color: 1,
+        parentId: 'default-family',
+      );
+      await a.sync();
+      await b.sync();
+      // B before its update: it kept aside what it does not know, or lost it
+      // with a change of its own.
+      for (final row in await b.db.select(b.db.syncMeta).get()) {
+        if (row.entity != 'category') continue;
+        final fields = jsonDecode(row.fieldValues) as Map<String, dynamic>
+          ..remove('parentId');
+        await (b.db.update(
+          b.db.syncMeta,
+        )..where((m) => m.recordId.equals(row.recordId))).write(
+          SyncMetaCompanion(
+            fieldValues: Value(jsonEncode(fields)),
+            serverRev: const Value(null),
+          ),
+        );
+      }
+      await b.db
+          .update(b.db.categories)
+          .write(const CategoriesCompanion(parentId: Value(null)));
+      await b.db.delete(b.db.settings).go();
+      b.restart();
+      await b.sync();
+      expect((await tree(b))['Jardin'], 'Famille');
+      await a.sync();
+      expect((await tree(a))['Jardin'], 'Famille');
+      expect(await b.conflicts(), isEmpty);
+    });
   });
 
   test(

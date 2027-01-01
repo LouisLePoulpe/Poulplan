@@ -71,8 +71,9 @@ class ChangeRecorder {
         : Map<String, String>.from(jsonDecode(meta.versions) as Map);
     var changed = meta == null;
     for (final MapEntry(:key, :value) in fields.entries) {
+      // A field of a newer version, still empty, is not a change.
       if (meta != null &&
-          previous.containsKey(key) &&
+          (previous.containsKey(key) || value == null) &&
           _equality.equals(previous[key], value)) {
         continue;
       }

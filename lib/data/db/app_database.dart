@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../../domain/search/search_query.dart';
@@ -34,7 +36,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -84,6 +86,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 9) {
         await m.addColumn(events, events.travelMinutes);
       }
+      if (from < 10) {
+        await m.addColumn(categories, categories.parentId);
+        await _readParents();
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -109,6 +115,26 @@ class AppDatabase extends _$AppDatabase {
         );
       }
     });
+  }
+
+  /// Another device may have had sub-categories before this one: what it said
+  /// of them was kept aside, and is read again at the next synchronization.
+  Future<void> _readParents() async {
+    final rows = await customSelect(
+      "SELECT record_id, field_values FROM sync_meta WHERE entity = 'category'",
+    ).get();
+    for (final r in rows) {
+      final fields = jsonDecode(r.read<String>('field_values')) as Map;
+      if (fields['parentId'] case final String parent) {
+        await customStatement(
+          'UPDATE categories SET parent_id = ? WHERE id = ?',
+          [parent, r.read<String>('record_id')],
+        );
+      }
+    }
+    await customStatement(
+      "UPDATE sync_meta SET server_rev = NULL WHERE entity = 'category'",
+    );
   }
 
   /// Raw SQL on the v1 columns only: the Dart table class describes the

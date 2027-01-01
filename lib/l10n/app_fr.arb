@@ -117,13 +117,42 @@
   "categories": "Catégories",
   "newCategory": "Nouvelle catégorie",
   "editCategory": "Modifier la catégorie",
+  "newSubcategory": "Nouvelle sous-catégorie",
+  "addSubcategory": "Ajouter une sous-catégorie dans {name}",
+  "@addSubcategory": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryParent": "Dans",
+  "categoryMain": "Aucune : catégorie principale",
+  "categoryHasInside": "Elle contient des sous-catégories : elle reste une catégorie principale.",
   "fieldName": "Nom",
   "errorEmptyName": "Le nom est obligatoire",
   "errorCategoryExists": "Cette catégorie existe déjà",
   "deleteCategoryTitle": "Supprimer « {name} » ?",
   "deleteCategoryBody": "Les événements de cette catégorie sont conservés et reprennent la couleur par défaut.",
+  "deleteCategoryInside": "Ses sous-catégories restent, en catégories principales.",
+  "deleteSubcategoryBody": "Ses événements passent dans « {name} ».",
+  "@deleteSubcategoryBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteSubcategoryShared": "Elle disparaît aussi de PoulPoints et de PoulPicto : tâches et notes passent dans « {name} ».",
+  "@deleteSubcategoryShared": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "deleteCategoryShared": "Elle disparaît aussi de PoulPoints, où ses tâches passent dans « {name} ».",
-  "settingsCategoriesSubtitle": "Noms et couleurs des catégories d'événements",
+  "settingsCategoriesSubtitle": "Noms, couleurs et sous-catégories",
   "@agendaFrom": {
     "placeholders": {
       "day": {

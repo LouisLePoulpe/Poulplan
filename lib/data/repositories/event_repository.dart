@@ -616,7 +616,17 @@ class EventRepository {
           condition = condition & e.searchText.like('%${_escape(token)}%');
         }
         if (query.categoryIds.isNotEmpty) {
-          condition = condition & e.categoryId.isIn(query.categoryIds);
+          // With what is in them.
+          final inside = _db.selectOnly(_db.categories)
+            ..addColumns([_db.categories.id])
+            ..where(
+              _db.categories.parentId.isIn(query.categoryIds) &
+                  _db.categories.deletedAt.isNull(),
+            );
+          condition =
+              condition &
+              (e.categoryId.isIn(query.categoryIds) |
+                  e.categoryId.isInQuery(inside));
         }
         if (query.from != null) {
           final from = query.from!.toUtcMidnight().millisecondsSinceEpoch;

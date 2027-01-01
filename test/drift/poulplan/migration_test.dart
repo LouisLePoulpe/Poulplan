@@ -1,6 +1,6 @@
 // dart format width=80
 // ignore_for_file: unused_local_variable, unused_import
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' hide isNull;
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:poulplan/data/db/app_database.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +9,7 @@ import 'generated/schema.dart';
 
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v9.dart' as v9;
+import 'generated/schema_v10.dart' as v10;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -60,7 +61,7 @@ void main() {
         updatedAt: 2,
         deletedAt: null,
       );
-      const expected = v9.EventsData(
+      const expected = v10.EventsData(
         id: 'e1',
         title: 'Fête de Noël',
         description: "À l'école",
@@ -93,9 +94,9 @@ void main() {
 
       await verifier.testWithDataIntegrity(
         oldVersion: 1,
-        newVersion: 9,
+        newVersion: 10,
         createOld: v1.DatabaseAtV1.new,
-        createNew: v9.DatabaseAtV9.new,
+        createNew: v10.DatabaseAtV10.new,
         openTestedDatabase: AppDatabase.new,
         createItems: (batch, oldDb) => batch.insert(oldDb.events, old),
         validateItems: (newDb) async {
@@ -104,4 +105,44 @@ void main() {
       );
     },
   );
+
+  test('what the other devices said of the sub-categories is kept', () async {
+    const category = v9.CategoriesData(
+      id: 'garden',
+      name: 'Jardin',
+      color: 1,
+      sortOrder: 4,
+      createdAt: 1,
+      updatedAt: 2,
+    );
+    v9.SyncMetaData meta(String fields) => v9.SyncMetaData(
+      entity: 'category',
+      recordId: 'garden',
+      fieldValues: fields,
+      versions: '{}',
+      serverRev: 12,
+      dirty: 0,
+    );
+    await verifier.testWithDataIntegrity(
+      oldVersion: 9,
+      newVersion: 10,
+      createOld: v9.DatabaseAtV9.new,
+      createNew: v10.DatabaseAtV10.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) => batch
+        ..insert(oldDb.categories, category)
+        ..insert(
+          oldDb.syncMeta,
+          meta('{"name":"Jardin","parentId":"default-family"}'),
+        ),
+      validateItems: (newDb) async {
+        final row = await newDb.select(newDb.categories).getSingle();
+        expect(row.name, 'Jardin');
+        expect(row.parentId, 'default-family');
+        // Read again at the next synchronization.
+        final meta = await newDb.select(newDb.syncMeta).getSingle();
+        expect(meta.serverRev, isNull);
+      },
+    );
+  });
 }

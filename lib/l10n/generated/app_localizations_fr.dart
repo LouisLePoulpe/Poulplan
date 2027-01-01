@@ -269,6 +269,24 @@ class AppLocalizationsFr extends AppLocalizations {
   String get editCategory => 'Modifier la catégorie';
 
   @override
+  String get newSubcategory => 'Nouvelle sous-catégorie';
+
+  @override
+  String addSubcategory(String name) {
+    return 'Ajouter une sous-catégorie dans $name';
+  }
+
+  @override
+  String get categoryParent => 'Dans';
+
+  @override
+  String get categoryMain => 'Aucune : catégorie principale';
+
+  @override
+  String get categoryHasInside =>
+      'Elle contient des sous-catégories : elle reste une catégorie principale.';
+
+  @override
   String get fieldName => 'Nom';
 
   @override
@@ -287,13 +305,26 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les événements de cette catégorie sont conservés et reprennent la couleur par défaut.';
 
   @override
+  String get deleteCategoryInside =>
+      'Ses sous-catégories restent, en catégories principales.';
+
+  @override
+  String deleteSubcategoryBody(String name) {
+    return 'Ses événements passent dans « $name ».';
+  }
+
+  @override
+  String deleteSubcategoryShared(String name) {
+    return 'Elle disparaît aussi de PoulPoints et de PoulPicto : tâches et notes passent dans « $name ».';
+  }
+
+  @override
   String deleteCategoryShared(String name) {
     return 'Elle disparaît aussi de PoulPoints, où ses tâches passent dans « $name ».';
   }
 
   @override
-  String get settingsCategoriesSubtitle =>
-      'Noms et couleurs des catégories d\'événements';
+  String get settingsCategoriesSubtitle => 'Noms, couleurs et sous-catégories';
 
   @override
   String get ok => 'OK';

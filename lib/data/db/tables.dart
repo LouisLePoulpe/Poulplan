@@ -9,6 +9,10 @@ class Categories extends Table {
   TextColumn get name => text()();
   IntColumn get color => integer()();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
+  /// The category it is in. No foreign key: the synchronization may bring it
+  /// first, and it stays when that one is deleted.
+  TextColumn get parentId => text().nullable()();
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
   IntColumn get deletedAt => integer().nullable()();
