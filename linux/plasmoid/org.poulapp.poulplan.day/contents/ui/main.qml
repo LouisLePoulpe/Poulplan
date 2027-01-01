@@ -91,6 +91,7 @@ PlasmoidItem {
                             color: card.tones.text
                             size: 13 * card.unit
                             weight: 750
+                            opacity: chip.faint ? 0.7 : 1
                             font.strikeout: chip.modelData.done === true
                         }
                     }

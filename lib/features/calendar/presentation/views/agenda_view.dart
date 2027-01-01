@@ -149,31 +149,36 @@ class _AgendaTile extends ConsumerWidget {
           showEventMenu(context, ref, event, details.globalPosition),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14),
-        child: PoulRow(
-          title: event.title,
-          subtitle: [time, ?event.location].join(' · '),
-          subject: color,
-          leading: eventIcon(event) == null
-              ? null
-              : Icon(eventIcon(event), size: 22),
-          trailing: overlapping
-              ? Tooltip(
-                  message: l10n.overlapWarning,
-                  child: const Icon(Icons.warning_amber_rounded),
-                )
-              : null,
-          from: sourceOf(event),
-          done: event.done || event.kind == EventKind.task ? event.done : null,
-          onTap: () => openEvent(context, event),
-          onLongPress: () {
-            final box = context.findRenderObject()! as RenderBox;
-            showEventMenu(
-              context,
-              ref,
-              event,
-              box.localToGlobal(box.size.center(Offset.zero)),
-            );
-          },
+        child: DoneFade(
+          event,
+          child: PoulRow(
+            title: event.title,
+            subtitle: [time, ?event.location].join(' · '),
+            subject: color,
+            leading: eventIcon(event) == null
+                ? null
+                : Icon(eventIcon(event), size: 22),
+            trailing: overlapping
+                ? Tooltip(
+                    message: l10n.overlapWarning,
+                    child: const Icon(Icons.warning_amber_rounded),
+                  )
+                : null,
+            from: sourceOf(event),
+            done: event.done || event.kind == EventKind.task
+                ? event.done
+                : null,
+            onTap: () => openEvent(context, event),
+            onLongPress: () {
+              final box = context.findRenderObject()! as RenderBox;
+              showEventMenu(
+                context,
+                ref,
+                event,
+                box.localToGlobal(box.size.center(Offset.zero)),
+              );
+            },
+          ),
         ),
       ),
     );

@@ -105,6 +105,23 @@ void main() {
             todayProvider.overrideWithValue(today),
             deviceTimeZoneProvider.overrideWithValue('UTC'),
             familyLinksProvider.overrideWithValue([
+              // A task repeated every day, and one without an hour.
+              for (final (title, day, hour) in [
+                ('Méditer', 21, 7),
+                ('Méditer', 27, 7),
+                ('Méditer', 28, 7),
+                ('Payer le loyer', 28, 0),
+                ('Changer le filtre', 29, 0),
+                ('Relancer l’assurance', 9, 0),
+              ])
+                FamilyLink(
+                  app: PoulApp.points,
+                  id: title,
+                  title: title,
+                  at: DateTime(2026, 12, day, hour),
+                  hasTime: hour > 0,
+                  done: true,
+                ),
               for (final (app, title, at, hasTime, done) in [
                 (PoulApp.points, 'Arroser les plantes', 16, true, false),
                 (PoulApp.points, 'Sortir les poubelles', 8, true, true),

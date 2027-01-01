@@ -173,7 +173,13 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
             views.setInt(viewId, "setBackgroundResource", R.drawable.poul_widget_box)
             views.setColorStateList(
                 viewId, "setBackgroundTintList",
-                ColorStateList.valueOf(entry.color or 0xFF000000.toInt()),
+                ColorStateList.valueOf((if (entry.done) 0x6E else 0xFF) shl 24 or (entry.color and 0xFFFFFF)),
+            )
+            val textColor = if (entry.done) R.color.poul_widget_dim else R.color.poul_widget_text
+            views.setColorInt(
+                viewId, "setTextColor",
+                context.themedColor(textColor, night = false),
+                context.themedColor(textColor, night = true),
             )
             views.setOnClickPendingIntent(viewId, launchIntent(context, target(entry)))
         }
@@ -298,8 +304,9 @@ class DayWidgetProvider : ClockAwareWidgetProvider() {
                         views.setViewVisibility(slot.box, View.VISIBLE)
                         // Same look as the app (EventStyle): outline of the
                         // event colour, pale inside (poul_widget_box);
-                        // finished events and travel times fainter.
-                        val finished = p.over <= now.toEpochMilli()
+                        // finished events, what is done and travel times
+                        // fainter.
+                        val finished = p.entry.done || p.over <= now.toEpochMilli()
                         val alpha = when {
                             p.travel -> if (finished) 0x3C else 0x78
                             else -> if (finished) 0x6E else 0xFF
@@ -451,15 +458,15 @@ object DayListRenderer {
                 views.setViewVisibility(row, View.GONE)
                 return@forEachIndexed
             }
-            val finished = !entry.allDay && entry.end <= now.toEpochMilli()
+            val finished = entry.done || (!entry.allDay && entry.end <= now.toEpochMilli())
             views.setViewVisibility(row, View.VISIBLE)
             views.setTextViewText(time, if (entry.allDay) "Journée" else entry.times("\n"))
             views.setTextViewText(title, entry.titleText())
             val location = entry.location?.takeIf { it.isNotBlank() }
             views.setViewVisibility(place, if (location == null) View.GONE else View.VISIBLE)
             views.setTextViewText(place, location ?: "")
-            views.setInt(bar, "setBackgroundColor", entry.color)
             val alpha = if (finished) 0x66 else 0xFF
+            views.setInt(bar, "setBackgroundColor", if (entry.done) (alpha shl 24) or (entry.color and 0xFFFFFF) else entry.color)
             val textColor = (alpha shl 24) or (context.getColor(R.color.poul_widget_text) and 0xFFFFFF)
             views.setTextColor(title, textColor)
             views.setTextColor(time, textColor)

@@ -7,6 +7,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../data/providers.dart';
 import '../../../../data/links/linked_events.dart';
 import '../../../../domain/calendar/day.dart';
+import '../../../../domain/calendar/event_days.dart';
 import '../../../../domain/calendar/day_layout.dart';
 import '../../../../domain/calendar/event_timing.dart';
 import '../../../../domain/calendar/month_grid.dart';
@@ -336,7 +337,7 @@ class _DayCell extends ConsumerWidget {
                         ),
                       ),
                       SizedBox(height: reservedRows * chipHeight),
-                      for (final event in events.take(maxChips))
+                      for (final event in shownFirst(events, maxChips))
                         SideFly(
                           child: MonthEventChip(
                             event: event,
@@ -431,56 +432,59 @@ class _ChipBody extends StatelessWidget {
     final onColor = foregroundOn(color);
     final textStyle = Theme.of(context).textTheme.labelSmall
         ?.copyWith(color: event.allDay ? onColor : null);
-    return Container(
-      height: _DayCell.chipHeight - 2,
-      margin: EdgeInsets.only(
-        left: continuesBefore ? 0 : 2,
-        right: continuesAfter ? 0 : 2,
-        bottom: 2,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      alignment: Alignment.centerLeft,
-      decoration: BoxDecoration(
-        color: event.allDay
-            ? color
-            : EventStyle.tint(color, Theme.of(context).colorScheme.surface),
-        borderRadius: BorderRadius.horizontal(
-          left: Radius.circular(continuesBefore ? 0 : EventStyle.smallRadius),
-          right: Radius.circular(continuesAfter ? 0 : EventStyle.smallRadius),
+    return DoneFade(
+      event,
+      child: Container(
+        height: _DayCell.chipHeight - 2,
+        margin: EdgeInsets.only(
+          left: continuesBefore ? 0 : 2,
+          right: continuesAfter ? 0 : 2,
+          bottom: 2,
         ),
-        border: event.allDay || continuesBefore
-            ? null
-            : EventStyle.outline(color, width: 1),
-      ),
-      child: Row(
-        children: [
-          if (overlapping || eventIcon(event) != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 2),
-              child: Icon(
-                overlapping ? Icons.warning_amber_rounded : eventIcon(event),
-                size: 11,
-                color: textStyle?.color,
-                semanticLabel: overlapping
-                    ? AppLocalizations.of(context).overlapWarning
-                    : null,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        alignment: Alignment.centerLeft,
+        decoration: BoxDecoration(
+          color: event.allDay
+              ? color
+              : EventStyle.tint(color, Theme.of(context).colorScheme.surface),
+          borderRadius: BorderRadius.horizontal(
+            left: Radius.circular(continuesBefore ? 0 : EventStyle.smallRadius),
+            right: Radius.circular(continuesAfter ? 0 : EventStyle.smallRadius),
+          ),
+          border: event.allDay || continuesBefore
+              ? null
+              : EventStyle.outline(color, width: 1),
+        ),
+        child: Row(
+          children: [
+            if (overlapping || eventIcon(event) != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 2),
+                child: Icon(
+                  overlapping ? Icons.warning_amber_rounded : eventIcon(event),
+                  size: 11,
+                  color: textStyle?.color,
+                  semanticLabel: overlapping
+                      ? AppLocalizations.of(context).overlapWarning
+                      : null,
+                ),
+              ),
+            if (sourceOf(event) != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 2),
+                child: SourcePoulpe(event, size: 12),
+              ),
+            Expanded(
+              child: Text(
+                event.title,
+                maxLines: 1,
+                overflow: TextOverflow.clip,
+                softWrap: false,
+                style: doneStyle(event, textStyle),
               ),
             ),
-          if (sourceOf(event) != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 2),
-              child: SourcePoulpe(event, size: 12),
-            ),
-          Expanded(
-            child: Text(
-              event.title,
-              maxLines: 1,
-              overflow: TextOverflow.clip,
-              softWrap: false,
-              style: doneStyle(event, textStyle),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

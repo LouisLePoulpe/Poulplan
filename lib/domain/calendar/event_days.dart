@@ -58,6 +58,16 @@ Map<Day, List<CalendarEvent>> groupEventsByDay(
   );
 }
 
+/// [events] when only [room] of them can be shown: what is done leaves its
+/// place to what is not.
+Iterable<CalendarEvent> shownFirst(List<CalendarEvent> events, int room) =>
+    events.length <= room
+    ? events
+    : [
+        ...events.where((e) => !e.done),
+        ...events.where((e) => e.done),
+      ].take(room);
+
 /// Display order inside a day: all-day first, then start time, then title.
 int compareEventsForDisplay(CalendarEvent a, CalendarEvent b) {
   if (a.allDay != b.allDay) return a.allDay ? -1 : 1;

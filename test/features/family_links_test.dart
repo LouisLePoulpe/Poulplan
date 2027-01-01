@@ -15,6 +15,7 @@ import 'package:poulplan/data/db/app_database.dart';
 import 'package:poulplan/data/links/linked_events.dart';
 import 'package:poulplan/data/providers.dart';
 import 'package:poulplan/domain/calendar/day.dart';
+import 'package:poulplan/domain/calendar/event_days.dart';
 import 'package:poulplan/domain/entities/calendar_event.dart';
 import 'package:poulplan/features/calendar/presentation/widgets/event_style.dart';
 import 'package:poulplan/features/calendar/providers/calendar_providers.dart';
@@ -95,6 +96,40 @@ void main() {
     );
   });
 
+  test('done on several days: one entry each, all open the same task', () {
+    final display = tz.getLocation('Europe/Paris');
+    final events = linkedEvents(
+      [
+        link('a', at: DateTime(2026, 11, 1, 9), done: true),
+        link('a', at: DateTime(2026, 11, 2, 9), done: true),
+        link('a', at: DateTime(2026, 11, 3, 9)),
+      ],
+      today.addDays(-6),
+      today,
+      display,
+    );
+    expect(events.map((e) => e.done), [true, true, false]);
+    expect(events.map((e) => e.id).toSet(), hasLength(3));
+    for (final e in events) {
+      expect(linkTarget(e.id), (app: PoulApp.points, item: 'a'));
+    }
+  });
+
+  test('no room for all: what is left to do is shown first', () {
+    final events = linkedEvents(
+      [link('a', done: true), link('b'), link('c', done: true), link('d')],
+      today,
+      today,
+      tz.getLocation('Europe/Paris'),
+    );
+    String shown(int room) =>
+        shownFirst(events, room).map((e) => e.title.characters.last).join();
+    expect(shown(4), 'abcd');
+    expect(shown(3), 'bda');
+    expect(shown(1), 'b');
+    expect(shown(0), '');
+  });
+
   group('with an account', () {
     late AppDatabase db;
     late FakeEurobase server;
@@ -155,8 +190,11 @@ void main() {
       await tester.tap(find.text('Jour').last);
       await tester.pumpAndSettle();
 
-      Future<void> publish(List<FamilyLink> links) async {
-        points.publishLinks(PoulApp.points, links, scope: 'compte');
+      Future<void> publish(
+        List<FamilyLink> links, [
+        List<FamilyLink> past = const [],
+      ]) async {
+        points.publishLinks(PoulApp.points, links, scope: 'compte', past: past);
         await tester.runAsync(() async {
           await points.sendNow();
           await here.sendNow();
@@ -183,7 +221,42 @@ void main() {
         {'package': PoulApp.points.packageName, 'item': 'a'},
       ]);
 
+      double opacity() => tester
+          .widgetList<Opacity>(
+            find.ancestor(
+              of: find.text('Titre a'),
+              matching: find.byType(Opacity),
+            ),
+          )
+          .fold(1, (all, o) => all * o.opacity);
+      expect(opacity(), 1);
+
+      // Still there, at the same place, crossed out and half erased.
+      final place = tester.getTopLeft(find.text('Titre a'));
       await publish([link('a', done: true)]);
+      expect(decoration(), TextDecoration.lineThrough);
+      expect(opacity(), DoneFade.opacity);
+      expect(tester.getTopLeft(find.text('Titre a')), place);
+      expect(find.text('1 tâche'), findsNothing);
+
+      // A repeated one has moved on to tomorrow: today keeps its trace.
+      final tomorrow = DateTime(2026, 11, 4, 15);
+      await publish([link('a', at: tomorrow)], [link('a', done: true)]);
+      expect(decoration(), TextDecoration.lineThrough);
+      expect(opacity(), DoneFade.opacity);
+      await tester.tap(find.byTooltip('Suivant'));
+      await tester.pumpAndSettle();
+      expect(decoration(), isNot(TextDecoration.lineThrough));
+      expect(opacity(), 1);
+      for (final view in ['Semaine', 'Mois', 'Agenda']) {
+        await tester.tap(find.text(view).last);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: view);
+      }
+      await tester.tap(find.text('Jour').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Précédent'));
+      await tester.pumpAndSettle();
       expect(decoration(), TextDecoration.lineThrough);
 
       await publish(const []);

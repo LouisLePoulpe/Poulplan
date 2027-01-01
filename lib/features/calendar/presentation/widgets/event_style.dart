@@ -47,7 +47,21 @@ IconData? eventIcon(CalendarEvent event) => switch (event.kind) {
   EventKind.task || EventKind.meal => null,
 };
 
-/// What is done elsewhere is crossed out here.
+/// What is done stays where it was, half erased.
+class DoneFade extends StatelessWidget {
+  const DoneFade(this.event, {super.key, required this.child});
+
+  static const opacity = .5;
+
+  final CalendarEvent event;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      event.done ? Opacity(opacity: opacity, child: child) : child;
+}
+
+/// … and crossed out.
 TextStyle? doneStyle(CalendarEvent event, TextStyle? style) => event.done
     ? (style ?? const TextStyle()).copyWith(
         decoration: TextDecoration.lineThrough,

@@ -11,6 +11,10 @@ import '../../domain/entities/calendar_event.dart';
 
 const _prefix = 'link:';
 
+/// The same task may be there several times, done on several days: its day
+/// tells them apart.
+final _dayOfDone = RegExp(r'@\d{4}-\d{2}-\d{2}$');
+
 /// The app an entry of the calendar comes from; null: this one.
 PoulApp? sourceOf(CalendarEvent event) => switch (event.kind) {
   EventKind.task => PoulApp.points,
@@ -26,7 +30,9 @@ PoulApp? sourceOf(CalendarEvent event) => switch (event.kind) {
   final app = cut < 0
       ? null
       : PoulApp.values.asNameMap()[rest.substring(0, cut)];
-  return app == null ? null : (app: app, item: rest.substring(cut + 1));
+  return app == null
+      ? null
+      : (app: app, item: rest.substring(cut + 1).replaceFirst(_dayOfDone, ''));
 }
 
 /// [links] between [first] and [last], as entries of the calendar seen from
@@ -57,7 +63,9 @@ CalendarEvent _event(FamilyLink link, EventKind kind, Day day) {
     Duration(minutes: link.minutes > 0 ? link.minutes : 45),
   );
   return CalendarEvent(
-    id: '$_prefix${link.app.name}:${link.id}',
+    id:
+        '$_prefix${link.app.name}:${link.id}'
+        '${link.done ? '@${link.at.toIso8601String().substring(0, 10)}' : ''}',
     title: link.title,
     allDay: !link.hasTime,
     start: link.hasTime ? link.at : day.toUtcMidnight(),
