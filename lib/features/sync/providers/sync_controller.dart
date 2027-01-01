@@ -222,14 +222,26 @@ class SyncController extends Notifier<SyncStatus> {
       return;
     }
     final categories = ref.read(categoryRepositoryProvider);
-    final step = account.compareCategories(
-      PoulApp.plan,
-      await categories.toShare(),
-    );
-    if (step.changes.isNotEmpty) {
-      await categories.applyShared(step.changes);
-      await _engine!.sync();
+    final own = account.own(PoulRemote.app);
+    CategoryStep? step;
+    while (step == null) {
+      // What another device agreed upon comes with its categories: both, or
+      // what it changed would look like a change made here.
+      if (own.takeChanges().isNotEmpty) await _engine!.sync();
+      // In one go: a category changed meanwhile waits, and comes after.
+      step = await ref.read(databaseProvider).transaction(() async {
+        final (:here, :removed) = await categories.toShare();
+        if (own.hasChanges) return null;
+        final step = account.compareCategories(
+          PoulApp.plan,
+          here,
+          removed: removed,
+        );
+        if (step.changes.isNotEmpty) await categories.applyShared(step.changes);
+        return step;
+      });
     }
+    if (step.changes.isNotEmpty) await _engine!.sync();
     step.commit();
     if (account.personal.hasUnsent) await account.exchangePersonal();
   }

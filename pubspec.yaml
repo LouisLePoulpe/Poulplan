@@ -1,7 +1,7 @@
 name: poulplan
 description: "Calendrier personnel local-first de l'écosystème Poulapp."
 publish_to: 'none'
-version: 1.8.1+36
+version: 1.9.0+37
 
 environment:
   sdk: ^3.13.5

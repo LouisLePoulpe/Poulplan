@@ -55,6 +55,8 @@ class EventRepository {
               : originalStart)
           .millisecondsSinceEpoch;
 
+  /// Always in the same transaction as what it tells about: otherwise a
+  /// change received in between would take the place of this one.
   Future<void> _changed(Iterable<String> ids) async =>
       recorder?.record('event', ids);
 
@@ -224,7 +226,7 @@ class EventRepository {
   }
 
   /// Saves a stored event (plain event, master or override).
-  Future<void> update(CalendarEvent event) async {
+  Future<void> update(CalendarEvent event) => _db.transaction(() async {
     assert(!event.isOccurrence, 'Use saveOccurrence for generated ids');
     final before = await (_db.select(
       _events,
@@ -239,7 +241,7 @@ class EventRepository {
         rowToEvent(before).isFloating != event.isFloating) {
       await _followSeriesMode(rowToEvent(before), event);
     }
-  }
+  });
 
   /// The series [master] switched to or from local time ([previous]: the
   /// master as stored before): its overrides follow, so that they still
@@ -372,7 +374,7 @@ class EventRepository {
         ..orderBy([(e) => OrderingTerm.asc(e.startUtc)]);
 
   /// Undoes [delete].
-  Future<void> restore(String id) async {
+  Future<void> restore(String id) => _db.transaction(() async {
     final ids = await _withOverrides(id);
     await (_db.update(
       _events,
@@ -383,67 +385,68 @@ class EventRepository {
       ),
     );
     await _changed(ids);
-  }
+  });
 
   /// Soft delete: keeps a tombstone for the sync. Deleting a master also
   /// deletes its overrides.
-  Future<void> delete(String id) async {
+  Future<void> delete(String id) => _db.transaction(() async {
     final ids = await _withOverrides(id);
     final now = _nowUtc().millisecondsSinceEpoch;
     await (_db.update(_events)
           ..where((e) => e.id.equals(id) | e.seriesId.equals(id)))
         .write(EventsCompanion(deletedAt: Value(now), updatedAt: Value(now)));
     await _changed(ids);
-  }
+  });
 
   /// Saves [edited], an occurrence of a series (generated or overridden),
   /// for the given [scope].
-  Future<void> saveOccurrence(CalendarEvent edited, SeriesScope scope) async {
-    final master = (await findById(edited.seriesId!))!;
-    final originalStart = edited.originalStart!;
-    switch (scope) {
-      case SeriesScope.thisOccurrence:
-        await _upsertOverride(master, edited);
-      case SeriesScope.all:
-        await _updateMaster(master, edited, originalStart);
-      case SeriesScope.thisAndFollowing:
-        await _db.transaction(() async {
-          final remaining = await _cutSeries(master, originalStart);
-          if (remaining == null) {
+  Future<void> saveOccurrence(CalendarEvent edited, SeriesScope scope) =>
+      _db.transaction(() async {
+        final master = (await findById(edited.seriesId!))!;
+        final originalStart = edited.originalStart!;
+        switch (scope) {
+          case SeriesScope.thisOccurrence:
+            await _upsertOverride(master, edited);
+          case SeriesScope.all:
             await _updateMaster(master, edited, originalStart);
-            return;
-          }
-          await create(
-            title: edited.title,
-            description: edited.description,
-            categoryId: edited.categoryId,
-            color: edited.color,
-            location: edited.location,
-            videoLink: edited.videoLink,
-            placePoint: edited.placePoint,
-            showInMonth: edited.showInMonth,
-            travelMinutes: edited.travelMinutes,
-            busy: edited.busy,
-            allDay: edited.allDay,
-            start: edited.start,
-            end: edited.end,
-            timeZone: edited.timeZone,
-            // Keep a rule changed in the form, else the remaining part.
-            rrule: edited.rrule == master.rrule ? remaining : edited.rrule,
-            holidayRule: edited.holidayRule,
-            reminders: edited.reminders,
-            threadId: edited.threadId,
-          );
-        });
-    }
-  }
+          case SeriesScope.thisAndFollowing:
+            await _db.transaction(() async {
+              final remaining = await _cutSeries(master, originalStart);
+              if (remaining == null) {
+                await _updateMaster(master, edited, originalStart);
+                return;
+              }
+              await create(
+                title: edited.title,
+                description: edited.description,
+                categoryId: edited.categoryId,
+                color: edited.color,
+                location: edited.location,
+                videoLink: edited.videoLink,
+                placePoint: edited.placePoint,
+                showInMonth: edited.showInMonth,
+                travelMinutes: edited.travelMinutes,
+                busy: edited.busy,
+                allDay: edited.allDay,
+                start: edited.start,
+                end: edited.end,
+                timeZone: edited.timeZone,
+                // Keep a rule changed in the form, else the remaining part.
+                rrule: edited.rrule == master.rrule ? remaining : edited.rrule,
+                holidayRule: edited.holidayRule,
+                reminders: edited.reminders,
+                threadId: edited.threadId,
+              );
+            });
+        }
+      });
 
   /// Deletes [occurrence] of a series for the given [scope]. Returns the id
   /// to pass to [restore] to undo it, when undo is possible.
   Future<String?> deleteOccurrence(
     CalendarEvent occurrence,
     SeriesScope scope,
-  ) async {
+  ) => _db.transaction(() async {
     final master = await findById(occurrence.seriesId!);
     if (master == null) return null;
     switch (scope) {
@@ -462,10 +465,10 @@ class EventRepository {
         }
         return null;
     }
-  }
+  });
 
   /// Un-cancels an occurrence cancelled by [deleteOccurrence].
-  Future<void> uncancel(String overrideId) async {
+  Future<void> uncancel(String overrideId) => _db.transaction(() async {
     await (_db.update(_events)..where((e) => e.id.equals(overrideId))).write(
       EventsCompanion(
         cancelled: const Value(false),
@@ -473,7 +476,7 @@ class EventRepository {
       ),
     );
     await _changed([overrideId]);
-  }
+  });
 
   /// Ends [master] before [originalStart] and removes the overrides from
   /// there. Returns the rule of the remaining part, or null when the cut is

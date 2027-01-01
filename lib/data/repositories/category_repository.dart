@@ -1,8 +1,12 @@
+import 'dart:convert';
+import 'dart:math';
+
 import 'package:drift/drift.dart';
 import 'package:poul_commun/poul_commun.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../domain/entities/event_category.dart';
+import '../../domain/sync/hlc.dart';
 import '../db/app_database.dart';
 import '../sync/change_recorder.dart';
 
@@ -14,7 +18,13 @@ class CategoryRepository {
   final DateTime Function() _clock;
   final ChangeRecorder? recorder;
 
-  Future<void> _changed(String id) async => recorder?.record('category', [id]);
+  /// Written and dated in one go: nothing that comes from elsewhere can slip
+  /// in between and take the place of a change, or its date.
+  Future<void> _write(String id, Future<Object?> Function() change) =>
+      _db.transaction(() async {
+        await change();
+        await recorder?.record('category', [id]);
+      });
   static const _uuid = Uuid();
 
   int _now() => _clock().toUtc().millisecondsSinceEpoch;
@@ -58,8 +68,7 @@ class CategoryRepository {
       createdAt: now,
       updatedAt: now,
     );
-    await _db.into(_db.categories).insert(row);
-    await _changed(row.id.value);
+    await _write(row.id.value, () => _db.into(_db.categories).insert(row));
     return EventCategory(
       id: row.id.value,
       name: name,
@@ -69,20 +78,19 @@ class CategoryRepository {
     );
   }
 
-  Future<void> update(EventCategory category) async {
-    await (_db.update(
-      _db.categories,
-    )..where((c) => c.id.equals(category.id))).write(
-      CategoriesCompanion(
-        name: Value(category.name),
-        color: Value(category.color),
-        sortOrder: Value(category.sortOrder),
-        parentId: Value(category.parentId),
-        updatedAt: Value(_now()),
-      ),
-    );
-    await _changed(category.id);
-  }
+  Future<void> update(EventCategory category) => _write(
+    category.id,
+    () => (_db.update(_db.categories)..where((c) => c.id.equals(category.id)))
+        .write(
+          CategoriesCompanion(
+            name: Value(category.name),
+            color: Value(category.color),
+            sortOrder: Value(category.sortOrder),
+            parentId: Value(category.parentId),
+            updatedAt: Value(_now()),
+          ),
+        ),
+  );
 
   /// Soft delete. The events of a sub-category go to the one it was in; the
   /// others keep their category id and fall back to the default color. What
@@ -94,7 +102,6 @@ class CategoryRepository {
       for (final MapEntry(:key, :value) in before.entries)
         if (value == id) key,
     ];
-    late final List<String> events;
     await _db.transaction(() async {
       await (_db.update(_db.categories)..where((c) => c.id.equals(id))).write(
         CategoriesCompanion(deletedAt: Value(now), updatedAt: Value(now)),
@@ -102,10 +109,10 @@ class CategoryRepository {
       await (_db.update(_db.categories)..where((c) => c.id.isIn(freed))).write(
         CategoriesCompanion(parentId: const Value(null), updatedAt: Value(now)),
       );
-      events = await _moveUp([id], before);
+      final events = await _moveUp([id], before);
+      await recorder?.record('category', [id, ...freed]);
+      await recorder?.record('event', events.keys);
     });
-    await recorder?.record('category', [id, ...freed]);
-    await recorder?.record('event', events);
   }
 
   /// What each living category is in.
@@ -114,12 +121,12 @@ class CategoryRepository {
   };
 
   /// The events of the sub-categories that go away stay in the category these
-  /// were in, unless it goes away too.
-  Future<List<String>> _moveUp(
+  /// were in, unless it goes away too. Returns the category each one left.
+  Future<Map<String, String>> _moveUp(
     List<String> gone,
     Map<String, String?> before,
   ) async {
-    final living = await _parents(), moved = <String>[];
+    final living = await _parents(), moved = <String, String>{};
     for (final id in gone) {
       final parent = before[id];
       if (parent == null || !living.containsKey(parent)) continue;
@@ -132,40 +139,60 @@ class CategoryRepository {
                   updatedAt: Value(_now()),
                 ),
               );
-      moved.addAll(rows.map((e) => e.id));
+      for (final e in rows) {
+        moved[e.id] = id;
+      }
     }
     return moved;
   }
 
-  /// As the other apps of the family see them.
-  Future<List<OwnCategory>> toShare() async => [
-    for (final c in await watchAll().first)
-      OwnCategory(
-        c.id,
-        name: c.name,
-        color: c.color,
-        // Not the ones every new installation starts with.
-        chosen: !defaultCategories.any(
-          (d) => d.id == c.id && d.color == c.color,
-        ),
-        parent: c.parentId,
-      ),
-  ];
+  /// As the other apps of the family see them, and when those thrown away
+  /// were.
+  Future<({List<OwnCategory> here, Map<String, int> removed})> toShare() async {
+    // When something was last said about each one, here or elsewhere.
+    final said = {
+      for (final m in await (_db.select(
+        _db.syncMeta,
+      )..where((m) => m.entity.equals('category'))).get())
+        m.recordId: [
+          for (final v in (jsonDecode(m.versions) as Map).values)
+            Hlc.parse(v as String).millis,
+        ].fold(0, max),
+    };
+    final gone = await (_db.select(
+      _db.categories,
+    )..where((c) => c.deletedAt.isNotNull())).get();
+    return (
+      here: [
+        for (final c in await watchAll().first)
+          OwnCategory(
+            c.id,
+            name: c.name,
+            color: c.color,
+            // Not the ones every new installation starts with.
+            chosen: !defaultCategories.any(
+              (d) => d.id == c.id && d.color == c.color,
+            ),
+            parent: c.parentId,
+            at: said[c.id] ?? 0,
+          ),
+      ],
+      removed: {for (final c in gone) c.id: said[c.id] ?? 0},
+    );
+  }
 
   /// What was changed in another app of the family. Written alike by every
   /// device, order and date included: they have nothing to settle afterwards.
   Future<void> applyShared(List<CategoryChange> changes) async {
     final before = await _parents();
-    late final List<String> events;
     await _db.transaction(() async {
-      final now = _now();
       for (final c in changes) {
         final row = CategoriesCompanion(
           name: c.removed ? const Value.absent() : Value(c.name),
           color: c.removed ? const Value.absent() : Value(c.color),
           parentId: c.removed ? const Value.absent() : Value(c.parent),
-          updatedAt: Value(now),
-          deletedAt: Value(c.removed ? now : null),
+          updatedAt: Value(c.at),
+          deletedAt: Value(c.removed ? c.at : null),
         );
         final known = await (_db.update(
           _db.categories,
@@ -181,13 +208,18 @@ class CategoryRepository {
               ),
             );
       }
-      events = await _moveUp([
+      final events = await _moveUp([
         for (final c in changes)
           if (c.removed) c.ref,
       ], before);
+      final at = {for (final c in changes) c.ref: c.at};
+      await recorder?.record('category', at.keys, at: at);
+      await recorder?.record(
+        'event',
+        events.keys,
+        at: events.map((event, left) => MapEntry(event, at[left]!)),
+      );
     });
-    await recorder?.record('category', [for (final c in changes) c.ref]);
-    await recorder?.record('event', events);
   }
 
   /// After those created here, by name.

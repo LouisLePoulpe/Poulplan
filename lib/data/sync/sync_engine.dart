@@ -139,48 +139,58 @@ class SyncEngine {
             ..where((m) => m.entity.equals(entity) & m.recordId.equals(id)))
           .getSingleOrNull();
 
-  /// An event may arrive before its category (missed pull, category pushed
-  /// later): the category is fetched, and when the cloud does not have it
-  /// either, the event is stored without it so that the synchronization
-  /// never stops on it.
-  Future<Map<String, Object?>> _withKnownCategory(
-    Map<String, Object?> fields,
-  ) async {
-    final id = fields['categoryId'];
-    if (id is! String) return fields;
-    Future<bool> known() async =>
+  Future<bool> _knowsCategory(Map<String, Object?> event) async {
+    final id = event['categoryId'];
+    return id is! String ||
         await (_db.select(
-          _db.categories,
-        )..where((c) => c.id.equals(id))).getSingleOrNull() !=
-        null;
-    if (await known()) return fields;
-    final category = await _remote.fetch('category', id);
-    if (category != null) await _apply(category);
-    if (await known()) return fields;
-    return {...fields, 'categoryId': null};
+              _db.categories,
+            )..where((c) => c.id.equals(id))).getSingleOrNull() !=
+            null;
   }
 
   /// Applies a remote record locally. Returns false when it was already
   /// known (overlap re-read).
   Future<bool> _apply(RemoteRecord remote) async {
     if (!codecs.any((c) => c.entity == remote.entity)) return false;
+    final incoming = SyncRecord.fromPayload(remote.entity, remote.data);
+    // An event may arrive before its category (missed pull, category pushed
+    // later): the category is fetched first, the network must not hold the
+    // database.
+    if (remote.entity == 'event' && !await _knowsCategory(incoming.fields)) {
+      final id = incoming.fields['categoryId']! as String;
+      final category = await _remote.fetch('category', id);
+      if (category != null) await _apply(category);
+    }
+    // In one go: what the person changes meanwhile waits, and comes after.
+    return _db.transaction(() => _merge(remote, incoming));
+  }
+
+  Future<bool> _merge(RemoteRecord remote, SyncRecord incoming) async {
     final meta = await _meta(remote.entity, remote.id);
     if (meta != null && !meta.dirty && (meta.serverRev ?? -1) >= remote.rev) {
       return false;
     }
-    final incoming = SyncRecord.fromPayload(remote.entity, remote.data);
     for (final version in incoming.versions.values) {
       _clock.receive(Hlc.parse(version));
     }
 
     var result = incoming;
     var conflicts = const <FieldConflict>[];
-    if (meta != null && meta.dirty) {
+    final versions = meta == null
+        ? const <String, String>{}
+        : Map<String, String>.from(jsonDecode(meta.versions) as Map);
+    // Two devices that send at the same moment: the last one to send covers
+    // the other, even with something older. Already sent from here does not
+    // mean that it is still there.
+    final covered = incoming.versions.entries.any(
+      (v) => v.value.compareTo(versions[v.key] ?? '') < 0,
+    );
+    if (meta != null && (meta.dirty || covered)) {
       final local = SyncRecord(
         entity: remote.entity,
         id: remote.id,
         fields: jsonDecode(meta.fieldValues) as Map<String, dynamic>,
-        versions: Map<String, String>.from(jsonDecode(meta.versions) as Map),
+        versions: versions,
       );
       final base = meta.baseVersions == null
           ? null
@@ -193,40 +203,41 @@ class SyncEngine {
         !_equality.equals(result.fields, incoming.fields) ||
         !_equality.equals(result.versions, incoming.versions);
 
-    final stored = remote.entity == 'event'
-        ? await _withKnownCategory(result.fields)
+    // When the cloud does not have the category either, the event is stored
+    // without it: the synchronization never stops on it.
+    final stored =
+        remote.entity == 'event' && !await _knowsCategory(result.fields)
+        ? {...result.fields, 'categoryId': null}
         : result.fields;
-    await _db.transaction(() async {
-      await codecFor(remote.entity).write(_db, remote.id, stored);
+    await codecFor(remote.entity).write(_db, remote.id, stored);
+    await _db
+        .into(_db.syncMeta)
+        .insertOnConflictUpdate(
+          SyncMetaCompanion.insert(
+            entity: remote.entity,
+            recordId: remote.id,
+            fieldValues: jsonEncode(result.fields),
+            versions: jsonEncode(result.versions),
+            baseVersions: Value(jsonEncode(incoming.versions)),
+            serverRev: Value(remote.rev),
+            dirty: Value(stillDirty),
+          ),
+        );
+    final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+    for (final c in conflicts) {
       await _db
-          .into(_db.syncMeta)
+          .into(_db.syncConflicts)
           .insertOnConflictUpdate(
-            SyncMetaCompanion.insert(
+            SyncConflictsCompanion.insert(
               entity: remote.entity,
               recordId: remote.id,
-              fieldValues: jsonEncode(result.fields),
-              versions: jsonEncode(result.versions),
-              baseVersions: Value(jsonEncode(incoming.versions)),
-              serverRev: Value(remote.rev),
-              dirty: Value(stillDirty),
+              field: c.field,
+              localValue: jsonEncode(c.localValue),
+              remoteValue: jsonEncode(c.remoteValue),
+              detectedAt: now,
             ),
           );
-      final now = DateTime.now().toUtc().millisecondsSinceEpoch;
-      for (final c in conflicts) {
-        await _db
-            .into(_db.syncConflicts)
-            .insertOnConflictUpdate(
-              SyncConflictsCompanion.insert(
-                entity: remote.entity,
-                recordId: remote.id,
-                field: c.field,
-                localValue: jsonEncode(c.localValue),
-                remoteValue: jsonEncode(c.remoteValue),
-                detectedAt: now,
-              ),
-            );
-      }
-    });
+    }
     return true;
   }
 

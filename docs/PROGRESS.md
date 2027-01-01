@@ -1,6 +1,6 @@
 # Avancement
 
-Dernière mise à jour : 2026-12-31
+Dernière mise à jour : 2027-01-01
 
 | Jalon | État |
 |---|---|
@@ -16,6 +16,7 @@ Dernière mise à jour : 2026-12-31
 | v1.0.0 Version stable | **Terminé** — validé par Louis le 2026-11-08 (rapport : `docs/RAPPORT_V1.md`) |
 | v1.6.0 Écosystème PoulApp | **En usage** — style, icône, widgets, compte PoulApp, tâches et repas des autres applis. 1.6.2 installée sur le Pixel, la tablette et le PC, publiée le 2026-12-31 ; reste à confirmer par Louis au quotidien |
 | v1.8.0 Catégories communes avec PoulPoints | **Codé et testé** (tests, et les deux applis ensemble sur émulateur avec un faux serveur) — publié le 2026-12-31 ; à essayer par Louis avec ses vrais appareils |
+| v1.9.0 Sous-catégories | **Codé et testé** (tests, et PoulPlan, PoulPoints et PoulPicto ensemble sur émulateur avec un faux serveur) — pas publié. Corrige aussi un changement perdu quand deux appareils envoient au même instant, présent depuis la 1.8.0 |
 
 ## Reprendre le travail à froid
 ```bash

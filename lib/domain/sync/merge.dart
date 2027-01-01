@@ -142,9 +142,8 @@ MergeResult mergeRecords({
     final version = newest(ld, rd);
     if (version != null) versions[deletedField] = version;
   } else {
-    final fromLocal =
-        changed(ld, deletedField) &&
-        (!changed(rd, deletedField) || ld!.compareTo(rd!) > 0);
+    final here = changed(ld, deletedField), there = changed(rd, deletedField);
+    final fromLocal = here == there ? (ld ?? '').compareTo(rd ?? '') > 0 : here;
     fields[deletedField] = fromLocal ? local.deleted : remote.deleted;
     final version = fromLocal ? ld : rd;
     if (version != null) versions[deletedField] = version;

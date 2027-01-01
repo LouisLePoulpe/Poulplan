@@ -85,6 +85,30 @@ class FakeRemote implements SyncRemote {
     _check();
     return _records[(entity, id)];
   }
+
+  /// What another device sent at the same moment, without having seen the
+  /// latest: on the PoulApp server, the last one to send covers the other.
+  void cover(String entity, String id, Map<String, (Object?, int)> changes) {
+    final old = _records[(entity, id)]!;
+    _records[(entity, id)] = RemoteRecord(
+      entity: entity,
+      id: id,
+      data: {
+        ...old.data,
+        'fields': {
+          ...old.data['fields'] as Map,
+          for (final MapEntry(:key, :value) in changes.entries) key: value.$1,
+        },
+        'versions': {
+          ...old.data['versions'] as Map,
+          for (final MapEntry(:key, :value) in changes.entries)
+            key: '${Hlc(value.$2, 0, 'c')}',
+        },
+      },
+      deleted: changes['_deleted']?.$1 == true,
+      rev: ++_rev,
+    );
+  }
 }
 
 /// One installation of the app: its own database, clock and engine.
@@ -382,6 +406,58 @@ void main() {
     await a.sync();
     expect((await a.events.findById(created.id))!.title, 'Dentiste');
     expect((await b.events.findById(created.id))!.title, 'Dentiste');
+  });
+
+  group('two devices send at the same moment', () {
+    late CalendarEvent event;
+    setUp(() async {
+      event = await a.events.create(
+        title: 'Cours',
+        start: DateTime.utc(2026, 3, 2, 9),
+        end: DateTime.utc(2026, 3, 2, 10),
+        timeZone: 'UTC',
+      );
+      await a.sync();
+      await b.sync();
+    });
+
+    test('the latest change stays, even covered by an older one', () async {
+      final before = a.now += 1000;
+      a.now += 1000;
+      await a.events.update(event.copyWith(title: 'Cours de danse'));
+      await a.sync();
+      remote.cover('event', event.id, {
+        'title': ('Cours de chant', before),
+        'location': ('Salle 2', a.now + 1000),
+      });
+      for (final device in [a, b, a]) {
+        await device.sync();
+      }
+      for (final device in [a, b]) {
+        final seen = (await device.all()).single;
+        expect((seen.title, seen.location), ('Cours de danse', 'Salle 2'));
+        expect(await device.conflicts(), isEmpty);
+      }
+      final pushed = remote.pushCalls;
+      await a.sync();
+      await b.sync();
+      expect(remote.pushCalls, pushed, reason: 'Nothing left to say');
+    });
+
+    test('brought back after an older deletion: it stays', () async {
+      await a.events.delete(event.id);
+      final deleted = a.now;
+      await a.sync();
+      a.now += 1000;
+      await a.events.restore(event.id);
+      await a.sync();
+      remote.cover('event', event.id, {'_deleted': (true, deleted)});
+      for (final device in [a, b, a]) {
+        await device.sync();
+      }
+      expect((await a.all()).single.title, 'Cours');
+      expect((await b.all()).single.title, 'Cours');
+    });
   });
 
   test('a deletion propagates', () async {

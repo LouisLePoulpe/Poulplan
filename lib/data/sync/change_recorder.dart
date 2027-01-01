@@ -48,15 +48,37 @@ class ChangeRecorder {
 
   static const _equality = DeepCollectionEquality();
 
-  Future<void> record(String entity, Iterable<String> ids) async {
+  /// [at]: when a change that comes from the whole family was made, for each
+  /// record. Dated now, it would win over what the person changed since on
+  /// another device.
+  Future<void> record(
+    String entity,
+    Iterable<String> ids, {
+    Map<String, int> at = const {},
+  }) async {
     var any = false;
     for (final id in ids) {
-      any |= await _recordOne(entity, id);
+      any |= await _recordOne(entity, id, at[id]);
     }
     if (any) _changes.add(null);
   }
 
-  Future<bool> _recordOne(String entity, String id) async {
+  /// The same on every device that had the same thing before.
+  String _shared(String? before, int at) {
+    final old = before == null ? null : Hlc.parse(before);
+    var version = Hlc(at, 0, 'commun');
+    if (old != null && !(version > old)) {
+      version = Hlc(old.millis, old.counter + 1, 'commun');
+    }
+    clock.receive(version);
+    return version.toString();
+  }
+
+  Future<bool> _recordOne(
+    String entity,
+    String id,
+    int? at,
+  ) => _db.transaction(() async {
     final fields = await codecFor(entity).read(_db, id);
     if (fields == null) return false;
     final meta =
@@ -77,35 +99,32 @@ class ChangeRecorder {
           _equality.equals(previous[key], value)) {
         continue;
       }
-      versions[key] = clock.tick().toString();
+      versions[key] = at == null
+          ? clock.tick().toString()
+          : _shared(versions[key], at);
       changed = true;
     }
     if (!changed) return false;
-    await _db.transaction(() async {
-      await _db
-          .into(_db.syncMeta)
-          .insertOnConflictUpdate(
-            SyncMetaCompanion(
-              entity: Value(entity),
-              recordId: Value(id),
-              fieldValues: Value(jsonEncode(fields)),
-              versions: Value(jsonEncode(versions)),
-              baseVersions: Value(meta?.baseVersions),
-              serverRev: Value(meta?.serverRev),
-              dirty: const Value(true),
-            ),
-          );
-      await _db
-          .into(_db.settings)
-          .insertOnConflictUpdate(
-            SettingsCompanion.insert(
-              key: _hlcKey,
-              value: clock.last.toString(),
-            ),
-          );
-    });
+    await _db
+        .into(_db.syncMeta)
+        .insertOnConflictUpdate(
+          SyncMetaCompanion(
+            entity: Value(entity),
+            recordId: Value(id),
+            fieldValues: Value(jsonEncode(fields)),
+            versions: Value(jsonEncode(versions)),
+            baseVersions: Value(meta?.baseVersions),
+            serverRev: Value(meta?.serverRev),
+            dirty: const Value(true),
+          ),
+        );
+    await _db
+        .into(_db.settings)
+        .insertOnConflictUpdate(
+          SettingsCompanion.insert(key: _hlcKey, value: clock.last.toString()),
+        );
     return true;
-  }
+  });
 
   Future<void> dispose() => _changes.close();
 }
