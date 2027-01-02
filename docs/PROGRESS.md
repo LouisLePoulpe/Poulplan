@@ -17,6 +17,7 @@ Dernière mise à jour : 2027-01-01
 | v1.6.0 Écosystème PoulApp | **En usage** — style, icône, widgets, compte PoulApp, tâches et repas des autres applis. 1.6.2 installée sur le Pixel, la tablette et le PC, publiée le 2026-12-31 ; reste à confirmer par Louis au quotidien |
 | v1.8.0 Catégories communes avec PoulPoints | **Codé et testé** (tests, et les deux applis ensemble sur émulateur avec un faux serveur) — publié le 2026-12-31 ; à essayer par Louis avec ses vrais appareils |
 | v1.9.0 Sous-catégories | **Codé et testé** (tests, et PoulPlan, PoulPoints et PoulPicto ensemble sur émulateur avec un faux serveur) — publié le 2027-01-01 ; à essayer par Louis avec ses vrais appareils. Corrige aussi un changement perdu quand deux appareils envoient au même instant, présent depuis la 1.8.0 |
+| v1.10.0 Tâche faite barrée, 1.10.1 icône des notifications | 1.10.0 publiée le 2027-01-01. 1.10.1 prête le 2027-01-02, **pas encore publiée** : le nouveau poulpe dans la petite icône des notifications Android, restée à l'ancien dessin ; vue sur émulateur avec un vrai rappel. L'icône se fabrique avec `PoulApp/outils/icones.py` |
 
 ## Reprendre le travail à froid
 ```bash
